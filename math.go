@@ -191,6 +191,10 @@ func Sum[T Number](values []T) T {
 
 // Lerp returns the linear interpolation between a and b at t, extrapolated outside [0, 1].
 func Lerp[T Number](a, b T, t float64) T {
+	if t == 1 {
+		return b
+	}
+
 	return Cast[T](float64(a) + float64((float64(b)-float64(a))*t))
 }
 

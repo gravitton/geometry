@@ -115,6 +115,9 @@ func TestCapsule_Rotate(t *testing.T) {
 	t.Run("a circle stays where it is", func(t *testing.T) {
 		geomtest.AssertCapsule(t, Cap(Pt(1.0, 2.0), Pt(1.0, 2.0), 3.0).Rotate(1.0), Cap(Pt(1.0, 2.0), Pt(1.0, 2.0), 3.0))
 	})
+	t.Run("returns the capsule for a zero angle, to the bit", func(t *testing.T) {
+		assert.Equal(t, Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5).Rotate(0), Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5))
+	})
 }
 
 func TestCapsule_Scale(t *testing.T) {
@@ -127,6 +130,9 @@ func TestCapsule_Scale(t *testing.T) {
 	t.Run("a negative factor swaps the ends and keeps the radius positive", func(t *testing.T) {
 		geomtest.AssertCapsule(t, Cap(Pt(-2, 0), Pt(2, 0), 2).Scale(-2), Cap(Pt(4, 0), Pt(-4, 0), 4))
 	})
+	t.Run("returns the capsule for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5).Scale(1), Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5))
+	})
 }
 
 func TestCapsule_Unscale(t *testing.T) {
@@ -135,6 +141,9 @@ func TestCapsule_Unscale(t *testing.T) {
 	})
 	t.Run("a negative factor swaps the ends and keeps the radius positive", func(t *testing.T) {
 		geomtest.AssertCapsule(t, Cap(Pt(-4, 0), Pt(4, 0), 4).Unscale(-2), Cap(Pt(2, 0), Pt(-2, 0), 2))
+	})
+	t.Run("returns the capsule for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5).Unscale(1), Cap(Pt(1e-17, 0.1), Pt(1.0, 0.3), 0.5))
 	})
 	t.Run("a zero factor panics", func(t *testing.T) {
 		assert.PanicsWith(t, func() {

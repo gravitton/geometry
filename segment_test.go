@@ -233,6 +233,9 @@ func TestSegment_Rotate(t *testing.T) {
 			geomtest.AssertSegment(t, s.Rotate(2*Pi), s, fmt.Sprintf("%s: ", s))
 		}
 	})
+	t.Run("returns the segment for a zero angle, to the bit", func(t *testing.T) {
+		assert.Equal(t, Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)).Rotate(0), Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)))
+	})
 }
 
 func TestSegment_Scale(t *testing.T) {
@@ -261,6 +264,10 @@ func TestSegment_Scale(t *testing.T) {
 			geomtest.AssertNumber(t, scaled.Length(), s.Length()*2.5, fmt.Sprintf("%s: ", s))
 		}
 	})
+	t.Run("returns the segment for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)).Scale(1), Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)))
+		assert.Equal(t, Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)).ScaleXY(1, 1), Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)))
+	})
 }
 
 func TestSegment_Unscale(t *testing.T) {
@@ -275,6 +282,10 @@ func TestSegment_Unscale(t *testing.T) {
 
 		geomtest.AssertSegment(t, s.Scale(2.5).Unscale(2.5), s)
 		geomtest.AssertSegment(t, s.ScaleXY(2.0, 4.0).UnscaleXY(2.0, 4.0), s)
+	})
+	t.Run("returns the segment for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)).Unscale(1), Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)))
+		assert.Equal(t, Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)).UnscaleXY(1, 1), Seg(Pt(1e-17, 0.1), Pt(1.0, 0.3)))
 	})
 	t.Run("zero factor panics", func(t *testing.T) {
 		assert.PanicsWith(t, func() {

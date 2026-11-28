@@ -317,6 +317,11 @@ func TestVector_Slerp(t *testing.T) {
 			assert.Equal(t, from.Slerp(Vec(0.0, 1.0), 0), from)
 		}
 	})
+	t.Run("a t of one gives the given vector exactly", func(t *testing.T) {
+		for _, to := range []Vector[float64]{Vec(3.0, 4.0), Vec(-0.1, 0.7), Vec(1e-3, -2e5)} {
+			assert.Equal(t, Vec(0.3, -1.0).Slerp(to, 1), to)
+		}
+	})
 }
 
 func TestVector_AtLeast(t *testing.T) {

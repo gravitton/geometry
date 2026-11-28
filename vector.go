@@ -159,9 +159,12 @@ func (v Vector[T]) Lerp(vector Vector[T], t float64) Vector[T] {
 // Slerp returns the vector interpolated toward the given one, the direction along the shorter arc
 // as LerpAngle turns it and the length linearly, extrapolated outside [0, 1]. The zero vector takes
 // the direction of the other, so the result runs as Lerp does, and opposite vectors turn toward
-// increasing angle. A length taken past zero flips the direction, and a t of zero returns the
-// receiver exactly.
+// increasing angle. A length taken past zero flips the direction.
 func (v Vector[T]) Slerp(vector Vector[T], t float64) Vector[T] {
+	if t == 1 {
+		return vector
+	}
+
 	from, to := v.Float(), vector.Float()
 
 	switch {

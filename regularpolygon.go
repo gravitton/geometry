@@ -298,6 +298,10 @@ func (rp RegularPolygon[T]) Resize(radius Size[T]) RegularPolygon[T] {
 // integer T the semi-axes are rounded, so the vertices can differ from the mapped ones by more than
 // a rounding.
 func (rp RegularPolygon[T]) Transform[M Float](matrix Matrix[M]) RegularPolygon[T] {
+	if matrix == IdentityMatrix[M]() {
+		return RegularPolygon[T]{rp.Center, rp.Radius.Abs(), rp.N, NormalizeAngle(rp.Angle), NormalizeAngle(rp.Phase)}
+	}
+
 	after, stretch, before, reflected := matrix.mapping(rp.Angle, rp.Radius.Float()).decomposition()
 
 	phase := rp.Phase + before

@@ -362,6 +362,10 @@ func TestLerp(t *testing.T) {
 		geomtest.AssertNumber(t, Lerp(1.0, 6.0, 0), 1.0)
 		geomtest.AssertNumber(t, Lerp(1.0, 6.0, 1), 6.0)
 	})
+	t.Run("returns the ends for a t of zero and one, to the bit", func(t *testing.T) {
+		assert.Equal(t, Lerp(0.7, 1e-17, 0), 0.7)
+		assert.Equal(t, Lerp(0.7, 1e-17, 1), 1e-17)
+	})
 }
 
 func TestInverseLerp(t *testing.T) {

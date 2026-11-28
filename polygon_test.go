@@ -378,6 +378,9 @@ func TestPolygon_Rotate(t *testing.T) {
 			geomtest.AssertPolygon(t, p.Rotate(2*Pi), p, fmt.Sprintf("%s: ", p))
 		}
 	})
+	t.Run("returns the polygon for a zero angle, to the bit", func(t *testing.T) {
+		assert.Equal(t, Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}).Rotate(0), Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}))
+	})
 	t.Run("nil stays nil", func(t *testing.T) {
 		assert.Zero(t, Pol[int](nil).Rotate(1))
 	})
@@ -399,6 +402,10 @@ func TestPolygon_Scale(t *testing.T) {
 			Pt(1.75, 1.75),
 		}))
 	})
+	t.Run("returns the polygon for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}).Scale(1), Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}))
+		assert.Equal(t, Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}).ScaleXY(1, 1), Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}))
+	})
 }
 
 func TestPolygon_Unscale(t *testing.T) {
@@ -408,6 +415,10 @@ func TestPolygon_Unscale(t *testing.T) {
 	})
 	t.Run("per-axis factor", func(t *testing.T) {
 		geomtest.AssertPolygon(t, Pol(triangleVertices()).ScaleXY(0.5, 2.5).UnscaleXY(0.5, 2.5), Pol(triangleVertices()))
+	})
+	t.Run("returns the polygon for a unit factor, to the bit", func(t *testing.T) {
+		assert.Equal(t, Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}).Unscale(1), Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}))
+		assert.Equal(t, Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}).UnscaleXY(1, 1), Pol([]Point[float64]{Pt(1e-17, 0.1), Pt(1.0, 0.3), Pt(0.7, 1e-17)}))
 	})
 	t.Run("nil stays nil", func(t *testing.T) {
 		assert.Zero(t, Pol[int](nil).Unscale(2))

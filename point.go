@@ -149,6 +149,10 @@ func (p Point[T]) Transform[M Float](matrix Matrix[M]) Point[T] {
 // RotateAround returns the point rotated by the angle in radians about the pivot, in the sense of
 // Vector.Rotate.
 func (p Point[T]) RotateAround(pivot Point[T], angle float64) Point[T] {
+	if angle == 0 {
+		return p
+	}
+
 	center := pivot.Float()
 
 	return center.Add(p.Float().Subtract(center).Rotate(angle)).Cast[T]()

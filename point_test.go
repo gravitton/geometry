@@ -216,6 +216,10 @@ func TestPoint_Lerp(t *testing.T) {
 		geomtest.AssertPoint(t, Pt(1, 2).Lerp(Pt(3, -3), 0), Pt(1, 2))
 		geomtest.AssertPoint(t, Pt(1, 2).Lerp(Pt(3, -3), 1), Pt(3, -3))
 	})
+	t.Run("returns the ends for a t of zero and one, to the bit", func(t *testing.T) {
+		assert.Equal(t, Pt(0.1, 0.7).Lerp(Pt(0.3, 1e-17), 0), Pt(0.1, 0.7))
+		assert.Equal(t, Pt(0.1, 0.7).Lerp(Pt(0.3, 1e-17), 1), Pt(0.3, 1e-17))
+	})
 	t.Run("extrapolates outside the unit range", func(t *testing.T) {
 		geomtest.AssertPoint(t, Pt(0.0, 0.0).Lerp(Pt(2.0, 2.0), 2), Pt(4.0, 4.0))
 		geomtest.AssertPoint(t, Pt(0.0, 0.0).Lerp(Pt(2.0, 2.0), -1), Pt(-2.0, -2.0))
@@ -262,6 +266,9 @@ func TestPoint_RotateAround(t *testing.T) {
 	})
 	t.Run("about itself is identity", func(t *testing.T) {
 		geomtest.AssertPoint(t, Pt(3.0, 4.0).RotateAround(Pt(3.0, 4.0), 0.7), Pt(3.0, 4.0))
+	})
+	t.Run("returns the point for a zero angle, to the bit", func(t *testing.T) {
+		assert.Equal(t, Pt(1e-17, 0.1).RotateAround(Pt(1.0, 0.3), 0), Pt(1e-17, 0.1))
 	})
 	t.Run("about the origin matches Vector.Rotate", func(t *testing.T) {
 		for _, p := range pointFixtures {

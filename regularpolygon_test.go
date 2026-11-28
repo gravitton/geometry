@@ -507,6 +507,12 @@ func TestRegularPolygon_Transform(t *testing.T) {
 	t.Run("the identity keeps the polygon", func(t *testing.T) {
 		geomtest.AssertRegularPolygon(t, hexagon.Transform(IdentityMatrix[float64]()), hexagon)
 	})
+	t.Run("returns the polygon for the identity, to the bit", func(t *testing.T) {
+		assert.Equal(t, RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3).Transform(IdentityMatrix[float64]()), RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3))
+	})
+	t.Run("the identity normalizes the angles and takes the semi-axes absolute", func(t *testing.T) {
+		assert.Equal(t, RegularPolygon[float64]{Pt(2.0, 3.0), Sz(-4.0, 2.0), 5, 2*Pi + 1, -1}.Transform(IdentityMatrix[float64]()), RegPol(Pt(2.0, 3.0), Sz(4.0, 2.0), 5, 1, 2*Pi-1))
+	})
 	t.Run("a translation moves the center and keeps the vertex count", func(t *testing.T) {
 		moved := hexagon.Transform(TranslationMatrix(1.0, -1.0))
 

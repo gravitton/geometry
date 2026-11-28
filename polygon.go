@@ -212,6 +212,10 @@ func (p Polygon[T]) MoveTo(point Point[T]) Polygon[T] {
 // Rotate returns the polygon turned by the angle in radians about its Centroid. For integer T only
 // quarter turns keep the shape exactly.
 func (p Polygon[T]) Rotate(angle float64) Polygon[T] {
+	if angle == 0 {
+		return p
+	}
+
 	pivot := p.Centroid()
 
 	return Polygon[T]{p.mapPoints(func(point Point[T]) Point[T] {
@@ -222,6 +226,10 @@ func (p Polygon[T]) Rotate(angle float64) Polygon[T] {
 // Scale returns the polygon scaled about its Centroid by the factor; a negative factor also mirrors
 // it through the centroid.
 func (p Polygon[T]) Scale(factor float64) Polygon[T] {
+	if factor == 1 {
+		return p
+	}
+
 	center := p.Centroid()
 
 	return Polygon[T]{p.mapPoints(func(point Point[T]) Point[T] {
@@ -232,6 +240,10 @@ func (p Polygon[T]) Scale(factor float64) Polygon[T] {
 // ScaleXY returns the polygon scaled about its Centroid by the factors; a negative factor also
 // mirrors it along that axis.
 func (p Polygon[T]) ScaleXY(factorX, factorY float64) Polygon[T] {
+	if factorX == 1 && factorY == 1 {
+		return p
+	}
+
 	center := p.Centroid()
 
 	return Polygon[T]{p.mapPoints(func(point Point[T]) Point[T] {
@@ -242,6 +254,10 @@ func (p Polygon[T]) ScaleXY(factorX, factorY float64) Polygon[T] {
 // Unscale returns the polygon scaled about its Centroid by the inverse of the factor. It panics for
 // a zero factor, unless the polygon is empty.
 func (p Polygon[T]) Unscale(factor float64) Polygon[T] {
+	if factor == 1 {
+		return p
+	}
+
 	center := p.Centroid()
 
 	return Polygon[T]{p.mapPoints(func(point Point[T]) Point[T] {
@@ -252,6 +268,10 @@ func (p Polygon[T]) Unscale(factor float64) Polygon[T] {
 // UnscaleXY returns the polygon scaled about its Centroid by the inverses of the factors. It panics
 // for a zero factor, unless the polygon is empty.
 func (p Polygon[T]) UnscaleXY(factorX, factorY float64) Polygon[T] {
+	if factorX == 1 && factorY == 1 {
+		return p
+	}
+
 	center := p.Centroid()
 
 	return Polygon[T]{p.mapPoints(func(point Point[T]) Point[T] {

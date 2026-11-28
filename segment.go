@@ -127,6 +127,10 @@ func (s Segment[T]) Scale(factor float64) Segment[T] {
 // ScaleXY returns the segment scaled by the factors along X and Y about its Midpoint, which can
 // turn it where the factors differ.
 func (s Segment[T]) ScaleXY(factorX, factorY float64) Segment[T] {
+	if factorX == 1 && factorY == 1 {
+		return s
+	}
+
 	pivot := s.Midpoint().Float()
 	start := pivot.Add(s.Start.Float().Subtract(pivot).MultiplyXY(factorX, factorY))
 	end := pivot.Add(s.End.Float().Subtract(pivot).MultiplyXY(factorX, factorY))
@@ -143,6 +147,10 @@ func (s Segment[T]) Unscale(factor float64) Segment[T] {
 // UnscaleXY returns the segment scaled by the inverses of the factors about its Midpoint. It panics
 // for a zero factor.
 func (s Segment[T]) UnscaleXY(factorX, factorY float64) Segment[T] {
+	if factorX == 1 && factorY == 1 {
+		return s
+	}
+
 	pivot := s.Midpoint().Float()
 	start := pivot.Add(s.Start.Float().Subtract(pivot).DivideXY(factorX, factorY))
 	end := pivot.Add(s.End.Float().Subtract(pivot).DivideXY(factorX, factorY))

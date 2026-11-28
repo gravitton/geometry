@@ -2,7 +2,10 @@
 //
 // Every type is parameterized by the [Number] constraint, so one API serves integers and floats,
 // named types included. No method changes its receiver: each returns a new value, or the receiver
-// when nothing changes.
+// when nothing changes. A zero angle, a unit factor and the identity matrix change nothing, so
+// Rotate, Scale, Unscale and Transform give the receiver back exactly, with its angles normalized
+// and its extents absolute, and Lerp and Slerp give either end exactly at a t of zero or one, save
+// an angle turned by [LerpAngle], which is exact only at zero.
 //
 // # Types
 //
