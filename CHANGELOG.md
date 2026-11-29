@@ -11,7 +11,9 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/geometry/compare/v1.22.0...main)
+## [Unreleased](https://github.com/gravitton/geometry/compare/v1.22.1...main)
+
+## [v1.22.1](https://github.com/gravitton/geometry/compare/v1.22.0...v1.22.1) (2026-11-29)
 
 ### Fixed
 - `Point.RotateAround`, and the `Rotate` of `Capsule`, `Segment` and `Polygon`, return the receiver for a zero angle, and the `Scale`, `ScaleXY`, `Unscale` and `UnscaleXY` of `Capsule`, `Segment` and `Polygon` for a unit factor, where taking the points to the pivot and back could round them away
