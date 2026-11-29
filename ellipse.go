@@ -229,11 +229,7 @@ func (e Ellipse[T]) Resize(radius Size[T]) Ellipse[T] {
 // to an ellipse. A reflection mirrors the angle, and where the semi-axes come out swapped the angle
 // takes a quarter turn. The angle is normalized to [0, 2π).
 func (e Ellipse[T]) Transform[M Float](matrix Matrix[M]) Ellipse[T] {
-	if matrix == IdentityMatrix[M]() {
-		return Ellipse[T]{e.Center, e.Radius.Abs(), NormalizeAngle(e.Angle)}
-	}
-
-	after, stretch, _, _ := matrix.mapping(e.Angle, e.Radius.Float()).decomposition()
+	after, stretch, _, _ := matrix.frame(e.Angle, e.Radius.Float())
 
 	return Ellipse[T]{e.Center.Transform(matrix), stretch.Size().Cast[T](), NormalizeAngle(after)}
 }

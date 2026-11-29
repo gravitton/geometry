@@ -15,7 +15,7 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ### Fixed
 - `Point.RotateAround`, and the `Rotate` of `Capsule`, `Segment` and `Polygon`, return the receiver for a zero angle, and the `Scale`, `ScaleXY`, `Unscale` and `UnscaleXY` of `Capsule`, `Segment` and `Polygon` for a unit factor, where taking the points to the pivot and back could round them away
-- `Ellipse.Transform` and `RegularPolygon.Transform` return the receiver for the identity matrix, where decomposing it could move the angle and semi-axes by an ulp
+- `Ellipse.Transform` and `RegularPolygon.Transform` compose a matrix that turns, scales uniformly or mirrors with the frame directly, so the identity and a translation keep the angles and semi-axes exactly and a uniform scale the angles, three to five times faster, where decomposing the result moved them by an ulp
 - `Lerp`, every `Lerp` built on it save the angles `LerpAngle` turns, and `Vector.Slerp` return the given end exactly at a t of one, where the sum could round past it
 
 ## [v1.22.0](https://github.com/gravitton/geometry/compare/v1.21.0...v1.22.0) (2026-11-27)

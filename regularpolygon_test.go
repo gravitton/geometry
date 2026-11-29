@@ -510,6 +510,15 @@ func TestRegularPolygon_Transform(t *testing.T) {
 	t.Run("returns the polygon for the identity, to the bit", func(t *testing.T) {
 		assert.Equal(t, RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3).Transform(IdentityMatrix[float64]()), RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3))
 	})
+	t.Run("a translation keeps the semi-axes and the angles to the bit", func(t *testing.T) {
+		assert.Equal(t, RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3).Transform(TranslationMatrix(0.3, -0.7)), RegPol(Pt(1e-17, 0.1).Transform(TranslationMatrix(0.3, -0.7)), Sz(0.3, 0.7), 5, 1.1, 0.3))
+	})
+	t.Run("a uniform scale keeps the angles to the bit", func(t *testing.T) {
+		scaled := RegPol(Pt(1e-17, 0.1), Sz(0.3, 0.7), 5, 1.1, 0.3).Transform(ScaleMatrix(2.0, 2.0))
+
+		assert.Equal(t, scaled.Angle, 1.1)
+		assert.Equal(t, scaled.Phase, 0.3)
+	})
 	t.Run("the identity normalizes the angles and takes the semi-axes absolute", func(t *testing.T) {
 		assert.Equal(t, RegularPolygon[float64]{Pt(2.0, 3.0), Sz(-4.0, 2.0), 5, 2*Pi + 1, -1}.Transform(IdentityMatrix[float64]()), RegPol(Pt(2.0, 3.0), Sz(4.0, 2.0), 5, 1, 2*Pi-1))
 	})

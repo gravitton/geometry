@@ -326,6 +326,12 @@ func TestEllipse_Transform(t *testing.T) {
 	t.Run("returns the ellipse for the identity, to the bit", func(t *testing.T) {
 		assert.Equal(t, Ell(Pt(1e-17, 0.1), Sz(0.3, 0.7), 1.1).Transform(IdentityMatrix[float64]()), Ell(Pt(1e-17, 0.1), Sz(0.3, 0.7), 1.1))
 	})
+	t.Run("a translation keeps the semi-axes and the angle to the bit", func(t *testing.T) {
+		assert.Equal(t, Ell(Pt(1e-17, 0.1), Sz(0.3, 0.7), 1.1).Transform(TranslationMatrix(0.3, -0.7)), Ell(Pt(1e-17, 0.1).Transform(TranslationMatrix(0.3, -0.7)), Sz(0.3, 0.7), 1.1))
+	})
+	t.Run("a uniform scale keeps the angle to the bit", func(t *testing.T) {
+		assert.Equal(t, Ell(Pt(1e-17, 0.1), Sz(0.3, 0.7), 1.1).Transform(ScaleMatrix(2.0, 2.0)).Angle, 1.1)
+	})
 	t.Run("the identity normalizes the angle and takes the semi-axes absolute", func(t *testing.T) {
 		assert.Equal(t, Ellipse[float64]{Pt(2.0, 3.0), Sz(-4.0, 2.0), 2*Pi + 1}.Transform(IdentityMatrix[float64]()), Ell(Pt(2.0, 3.0), Sz(4.0, 2.0), 1))
 	})

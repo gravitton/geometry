@@ -187,9 +187,30 @@ func (m Matrix[T]) turnedAngle(angle float64, scaling Vector[T]) float64 {
 	return NormalizeAngle(angle + m.Angle())
 }
 
+// frame returns the decomposition of the mapping of the frame of an oriented shape, so
+// Ellipse.Transform and RegularPolygon.Transform read the one expression. A linear part that is a
+// turn with a uniform scale, mirrored or not, composes with the frame in closed form, so a
+// translation keeps the frame exactly and a turn moves its angle by one rounding.
+func (m Matrix[T]) frame(angle float64, size Size[float64]) (float64, Vector[float64], float64, bool) {
+	f := m.Float()
+	w, h := size.Abs().XY()
+
+	switch {
+	case f.A == f.E && f.B == -f.D:
+		scale := math.Hypot(f.A, f.D)
+
+		return angle + math.Atan2(f.D, f.A), Vector[float64]{w * scale, h * scale}, 0, false
+	case f.A == -f.E && f.B == f.D:
+		scale := math.Hypot(f.A, f.D)
+
+		return math.Atan2(f.D, f.A) - angle, Vector[float64]{w * scale, h * scale}, 0, true
+	}
+
+	return m.mapping(angle, size).decomposition()
+}
+
 // mapping returns the linear part of the matrix applied to the frame of an oriented shape, the unit
-// circle stretched by the size and turned by the angle, so Ellipse.Transform and
-// RegularPolygon.Transform decompose the one expression.
+// circle stretched by the size and turned by the angle.
 func (m Matrix[T]) mapping(angle float64, size Size[float64]) Matrix[float64] {
 	f := m.Float()
 	sin, cos := math.Sincos(angle)
