@@ -613,6 +613,13 @@ func (b Box[T]) Union(box Box[T]) Box[T] {
 	}
 }
 
+// Wrap returns the point moved by whole extents of the box on each axis into the box, from Min up
+// to but not including Max, as on a world whose opposite edges meet: a point on Max gives Min. An
+// axis of no extent gives Min on it; on any other, an infinite coordinate gives NaN.
+func (b Box[T]) Wrap(point Point[T]) Point[T] {
+	return Point[T]{Wrap(point.X, b.Min.X, b.Max.X), Wrap(point.Y, b.Min.Y, b.Max.Y)}
+}
+
 // Equal reports whether the boxes have equal corners.
 func (b Box[T]) Equal(box Box[T]) bool {
 	return b.Min.Equal(box.Min) && b.Max.Equal(box.Max)

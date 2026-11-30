@@ -178,6 +178,28 @@ func Clamp[T Number](value, min, max T) T {
 	return value
 }
 
+// Wrap returns the value moved by whole extents of [min, max) into it, as on a range whose ends
+// meet: max gives min. With max not above min it gives min, and an infinite value gives NaN.
+func Wrap[T Number](value, min, max T) T {
+	if !(max > min) {
+		return min
+	}
+
+	extent := float64(max) - float64(min)
+
+	remainder := math.Mod(float64(value)-float64(min), extent)
+	if remainder < 0 {
+		remainder += extent
+	}
+
+	wrapped := Cast[T](float64(min) + remainder)
+	if wrapped >= max {
+		return min
+	}
+
+	return wrapped
+}
+
 // Sum returns the sum of the values, accumulated in float64 and rounded once into T, and 0 for
 // none.
 func Sum[T Number](values []T) T {
@@ -357,15 +379,7 @@ func ToDegrees(radians float64) float64 {
 
 // NormalizeAngle returns the angle wrapped into [0, 2π), and NaN for a non-finite angle.
 func NormalizeAngle(angle float64) float64 {
-	a := math.Mod(angle, 2*math.Pi)
-	if a < 0 {
-		a += 2 * math.Pi
-	}
-	if a >= 2*math.Pi {
-		a = 0
-	}
-
-	return a
+	return Wrap(angle, 0, 2*math.Pi)
 }
 
 // snapAngle returns the angle normalized, and zero within Delta of zero or a full turn: the repair

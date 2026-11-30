@@ -216,6 +216,16 @@ tip.Clamp(view)   // (13,8)-(20,11)
 view.ClipBox(tip) // (17,8)-(20,11), true: the part on screen
 ```
 
+A box is also a world whose opposite edges meet, and the box of its size about a point gives the copy of another point nearest it:
+
+```go
+world := geom.BoxFromSize(geom.Sz(100.0, 60.0))
+world.Wrap(geom.Pt(104.0, -5.0)) // (4,55), across both edges
+
+ship := geom.Pt(20.0, 30.0)
+world.MoveTo(ship).Wrap(geom.Pt(95.0, 30.0)) // (-5,30), the rock just past the edge behind the ship
+```
+
 ### Circles
 
 <p align="center">
@@ -571,6 +581,7 @@ geom.Remap(0.5, -1.0, 1.0, -30.0, 30.0)                      // 15, a stick axis
 geom.Lerp(10.0, 20.0, 0.25)                                  // 12.5
 geom.InverseLerp(10.0, 20.0, 12.5)                           // 0.25, the ratio Lerp takes
 geom.Clamp(15.0, 0.0, 10.0)                                  // 10
+geom.Wrap(-1, 0, 8)                                          // 7, a tile index on a row whose ends meet
 geom.Snap(37, 16)                                            // 32, the nearest multiple of the step
 geom.Pt(37, 21).Snap(16)                                     // (32,16), and on points and vectors
 geom.LerpAngle(geom.ToRadians(350), geom.ToRadians(10), 0.5) // across the zero angle, the short way

@@ -1181,6 +1181,52 @@ func TestBox_Union(t *testing.T) {
 	})
 }
 
+func TestBox_Wrap(t *testing.T) {
+	world := BoxFromMinMax(Pt(-2, 1), Pt(8, 5))
+
+	t.Run("a point inside is kept", func(t *testing.T) {
+		geomtest.AssertPoint(t, world.Wrap(Pt(3, 2)), Pt(3, 2))
+		geomtest.AssertPoint(t, world.Wrap(Pt(-2, 1)), Pt(-2, 1))
+	})
+	t.Run("a point outside is moved by whole extents", func(t *testing.T) {
+		geomtest.AssertPoint(t, world.Wrap(Pt(9, 6)), Pt(-1, 2))
+		geomtest.AssertPoint(t, world.Wrap(Pt(-3, 0)), Pt(7, 4))
+		geomtest.AssertPoint(t, world.Wrap(Pt(-25, 17)), Pt(5, 1))
+	})
+	t.Run("a point on Max gives Min", func(t *testing.T) {
+		geomtest.AssertPoint(t, world.Wrap(Pt(8, 5)), Pt(-2, 1))
+		geomtest.AssertPoint(t, world.Float().Wrap(Pt(8.0, 5.0)), Pt(-2.0, 1.0))
+	})
+	t.Run("an axis of no extent gives Min", func(t *testing.T) {
+		geomtest.AssertPoint(t, BoxFromMinMax(Pt(3, 1), Pt(3, 4)).Wrap(Pt(7, 6)), Pt(3, 3))
+	})
+	t.Run("over the fixtures, inside the box and wrapping again changes nothing", func(t *testing.T) {
+		for _, b := range boxFixtures {
+			for _, p := range pointFixtures {
+				wrapped := b.Wrap(p)
+				message := fmt.Sprintf("%s in %s: ", p, b)
+
+				if b.Width() > 0 {
+					assert.GreaterOrEqual(t, wrapped.X, b.Min.X, message)
+					assert.Less(t, wrapped.X, b.Max.X, message)
+				}
+				if b.Height() > 0 {
+					assert.GreaterOrEqual(t, wrapped.Y, b.Min.Y, message)
+					assert.Less(t, wrapped.Y, b.Max.Y, message)
+				}
+				geomtest.AssertPoint(t, b.Wrap(wrapped), wrapped, message)
+			}
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		point := Pt(tenth, 0.7)
+
+		assert.Allocates(t, func() {
+			sinkBool = world.Float().Wrap(point).X > 0
+		}, 0)
+	})
+}
+
 func TestBox_Equal(t *testing.T) {
 	box := BoxFromMinMax(Pt(0.0, 0.0), Pt(1.0, 2.0))
 

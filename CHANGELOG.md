@@ -13,6 +13,13 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.22.1...main)
 
+### Added
+- `Wrap` returns a value moved by whole extents into [min, max), as on a range whose ends meet
+- `Box.Wrap` returns a point moved by whole extents into the box, from Min up to but not including Max, as on a world whose opposite edges meet
+
+### Changed
+- `NormalizeAngle` returns zero for a negative zero, where it kept the sign
+
 ## [v1.22.1](https://github.com/gravitton/geometry/compare/v1.22.0...v1.22.1) (2026-11-29)
 
 ### Fixed

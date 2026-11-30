@@ -322,6 +322,55 @@ func TestClamp(t *testing.T) {
 	})
 }
 
+func TestWrap(t *testing.T) {
+	t.Run("inside the range", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(5, -2, 8), 5)
+		geomtest.AssertNumber(t, Wrap(-2, -2, 8), -2)
+	})
+	t.Run("outside the range, moved by whole extents", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(9, -2, 8), -1)
+		geomtest.AssertNumber(t, Wrap(-3, -2, 8), 7)
+		geomtest.AssertNumber(t, Wrap(-25, -2, 8), 5)
+		geomtest.AssertNumber(t, Wrap(10.5, -2.0, 8.0), 0.5)
+	})
+	t.Run("max gives min", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(8, -2, 8), -2)
+		geomtest.AssertNumber(t, Wrap(8.0, -2.0, 8.0), -2.0)
+	})
+	t.Run("a far value keeps its exact remainder", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(1e17+16, 0.0, 10.0), 6.0)
+	})
+	t.Run("a value just below min stays within the range", func(t *testing.T) {
+		wrapped := Wrap(-1e-20, 0.0, 10.0)
+
+		assert.GreaterOrEqual(t, wrapped, 0.0)
+		assert.Less(t, wrapped, 10.0)
+	})
+	t.Run("a float32 rounding onto max gives min", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(float32(-1e-10), 0, 10), 0)
+	})
+	t.Run("max not above min gives min", func(t *testing.T) {
+		geomtest.AssertNumber(t, Wrap(7, 3, 3), 3)
+		geomtest.AssertNumber(t, Wrap(7, 3, 1), 3)
+	})
+	t.Run("NaN stays NaN and an infinity gives NaN", func(t *testing.T) {
+		assert.True(t, math.IsNaN(Wrap(math.NaN(), 0.0, 1.0)))
+		assert.True(t, math.IsNaN(Wrap(math.Inf(1), 0.0, 1.0)))
+		assert.True(t, math.IsNaN(Wrap(math.Inf(-1), 0.0, 1.0)))
+	})
+	t.Run("within the range, a whole number of extents away, and wrapping again changes nothing", func(t *testing.T) {
+		for _, value := range []int{-1000, -101, -11, -10, -1, 0, 1, 9, 10, 11, 99, 1000} {
+			wrapped := Wrap(value, -3, 7)
+			message := fmt.Sprintf("%d: ", value)
+
+			assert.GreaterOrEqual(t, wrapped, -3, message)
+			assert.Less(t, wrapped, 7, message)
+			assert.Equal(t, FloorMod(value-wrapped, 10), 0, message)
+			assert.Equal(t, Wrap(wrapped, -3, 7), wrapped, message)
+		}
+	})
+}
+
 func TestSum(t *testing.T) {
 	t.Run("int", func(t *testing.T) {
 		assert.Equal(t, Sum([]int{1, 2, 3}), 6)
@@ -724,6 +773,9 @@ func TestNormalizeAngle(t *testing.T) {
 	t.Run("a tiny negative angle stays below a full turn", func(t *testing.T) {
 		assert.Less(t, NormalizeAngle(-1e-17), 2*Pi)
 		assert.GreaterOrEqual(t, NormalizeAngle(-1e-17), 0.0)
+	})
+	t.Run("negative zero gives zero", func(t *testing.T) {
+		assert.False(t, math.Signbit(NormalizeAngle(math.Copysign(0, -1))))
 	})
 	t.Run("NaN and Inf have no normal form", func(t *testing.T) {
 		assert.True(t, math.IsNaN(NormalizeAngle(math.NaN())))
