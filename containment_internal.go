@@ -1,7 +1,5 @@
 package geom
 
-import "math"
-
 const (
 	// containHalvings bounds the arcs containsSupport halves. Shapes meeting at a few points need a
 	// few dozen; only a shape close to the other all the way round needs more, and is taken not to
@@ -90,7 +88,7 @@ type supportArc struct {
 func (a supportArc) exceeds(tolerance float64) bool {
 	corner := a.corner(a.start.inner, a.end.inner)
 	middle := a.start.direction.Add(a.end.direction).Normalize()
-	half := math.Atan2(a.start.direction.Cross(a.end.direction), a.start.direction.Dot(a.end.direction)) / 2
+	half := atan2(a.start.direction.Cross(a.end.direction), a.start.direction.Dot(a.end.direction)) / 2
 
 	low, high := -half, half
 	for _, support := range [2]Point[float64]{a.start.outer, a.end.outer} {
@@ -101,7 +99,7 @@ func (a supportArc) exceeds(tolerance float64) bool {
 			return false
 		}
 
-		angle, spread := math.Atan2(middle.Cross(way), middle.Dot(way)), math.Acos(tolerance/length)
+		angle, spread := atan2(middle.Cross(way), middle.Dot(way)), acos(tolerance/length)
 		low, high = max(low, angle-spread), min(high, angle+spread)
 	}
 

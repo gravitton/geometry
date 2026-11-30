@@ -34,7 +34,7 @@ func VectorFromAngle[T Number](angle float64, length T) Vector[T] {
 // VectorFromAngleSize returns the vector at the angle in radians on the ellipse with the size as
 // its semi-axes (width·cos, height·sin). A negative extent flips that component.
 func VectorFromAngleSize[T Number](angle float64, size Size[T]) Vector[T] {
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 
 	return Vector[T]{Cast[T](float64(size.Width) * cos), Cast[T](float64(size.Height) * sin)}
 }
@@ -46,7 +46,7 @@ func (v Vector[T]) XY() (T, T) {
 
 // Length returns the length of the vector.
 func (v Vector[T]) Length() float64 {
-	return math.Hypot(float64(v.X), float64(v.Y))
+	return hypot(float64(v.X), float64(v.Y))
 }
 
 // LengthSquared returns the square of Length.
@@ -59,7 +59,7 @@ func (v Vector[T]) LengthSquared() T {
 // Angle returns the angle of the vector in radians, in (-π, π] and zero for the zero vector, a
 // negative zero aside.
 func (v Vector[T]) Angle() float64 {
-	return math.Atan2(float64(v.Y), float64(v.X))
+	return atan2(float64(v.Y), float64(v.X))
 }
 
 // Direction returns the direction nearest to the vector, or DirectionNone for the exact zero
@@ -213,7 +213,7 @@ func (v Vector[T]) Transform[M Float](matrix Matrix[M]) Vector[T] {
 
 // Rotate returns the vector rotated by the angle in radians.
 func (v Vector[T]) Rotate(angle float64) Vector[T] {
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 	x, y := float64(v.X), float64(v.Y)
 
 	return Vector[T]{Cast[T](float64(x*cos) - float64(y*sin)), Cast[T](float64(x*sin) + float64(y*cos))}
@@ -308,7 +308,7 @@ func (v Vector[T]) AngleBetween(vector Vector[T]) float64 {
 
 	a, b := v.Float(), vector.Float()
 
-	return math.Atan2(math.Abs(a.Cross(b)), a.Dot(b))
+	return atan2(math.Abs(a.Cross(b)), a.Dot(b))
 }
 
 // Project returns the component of the vector along the given one, and the zero vector for a zero

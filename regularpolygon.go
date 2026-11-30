@@ -118,7 +118,7 @@ func (rp RegularPolygon[T]) Area() float64 {
 
 	n := float64(rp.N)
 
-	return n / 2 * float64(rp.Radius.Width) * float64(rp.Radius.Height) * math.Sin(2*Pi/n)
+	return n / 2 * float64(rp.Radius.Width) * float64(rp.Radius.Height) * sin(2*Pi/n)
 }
 
 // Perimeter returns the total length of the edges, zero for fewer than two vertices. For integer T
@@ -130,7 +130,7 @@ func (rp RegularPolygon[T]) Perimeter() float64 {
 
 	n, size := float64(rp.N), rp.Radius.Float()
 	if size.Width == size.Height {
-		return 2 * n * size.Width * math.Sin(Pi/n)
+		return 2 * n * size.Width * sin(Pi/n)
 	}
 
 	perimeter, previous := 0.0, VectorFromAngleSize(rp.vertexAngle(0), size)
@@ -154,7 +154,7 @@ func (rp RegularPolygon[T]) Inertia() float64 {
 	n, central := float64(rp.N), rp.centralAngle()
 	w, h := rp.Radius.Float().XY()
 
-	return n * math.Sin(central) * (2 + math.Cos(central)) / 24 * w * h * (float64(w*w) + float64(h*h))
+	return n * sin(central) * (2 + cos(central)) / 24 * w * h * (float64(w*w) + float64(h*h))
 }
 
 // Bounds returns the axis-aligned bounding box, the zero box for an empty polygon.
@@ -705,7 +705,7 @@ func (rp RegularPolygon[T]) IsAligned() bool {
 // their neighbors, the shortest semi-axis times one less the cosine of a step, cannot be dented and
 // is convex without the walk.
 func (rp RegularPolygon[T]) isConvex() bool {
-	if rp.N >= 3 && float64(min(rp.Radius.Width, rp.Radius.Height))*(1-math.Cos(2*math.Pi/float64(rp.N))) > math.Sqrt2 {
+	if rp.N >= 3 && float64(min(rp.Radius.Width, rp.Radius.Height))*(1-cos(2*math.Pi/float64(rp.N))) > math.Sqrt2 {
 		return true
 	}
 

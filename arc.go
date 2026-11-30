@@ -450,7 +450,7 @@ func (a Arc[T]) appendPieces(dst []Point[T], pieces float64) []Point[T] {
 // pieces returns how many equal chords keep the arc within the tolerance, at least one and at most
 // two to the flattenDepth, which a zero or NaN tolerance gives.
 func (a Arc[T]) pieces(tolerance float64) float64 {
-	chord := 2 * math.Acos(1-min(ratio(math.Abs(tolerance), float64(a.Radius)), 1))
+	chord := 2 * acos(1-min(ratio(math.Abs(tolerance), float64(a.Radius)), 1))
 
 	pieces := max(math.Ceil(math.Abs(a.turn())/chord), 1)
 	if !(pieces <= 1<<flattenDepth) {

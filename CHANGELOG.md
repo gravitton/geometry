@@ -20,6 +20,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 ### Changed
 - `NormalizeAngle` returns zero for a negative zero, where it kept the sign
 
+### Fixed
+- `Vector.Length`, `Vector.Angle`, `Rotate` and every measure taken through a length, an angle, a sine or a cosine give the same bits on every architecture, where `math.Hypot`, `math.Atan2`, `math.Acos` and `math.Sincos` fused products into multiply-adds on arm64 and on amd64 built for v3, a last bit apart
+
 ## [v1.22.1](https://github.com/gravitton/geometry/compare/v1.22.0...v1.22.1) (2026-11-29)
 
 ### Fixed

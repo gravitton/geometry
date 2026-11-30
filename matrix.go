@@ -54,7 +54,7 @@ func TranslationMatrix[T Number](deltaX, deltaY T) Matrix[T] {
 // integer T the sine and cosine are rounded, so the result is a multiple of a quarter turn, or an
 // odd multiple of an eighth turn scaled by √2.
 func RotationMatrix[T Number](angle float64) Matrix[T] {
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 
 	return Matrix[T]{
 		Cast[T](cos), Cast[T](-sin), 0,
@@ -88,7 +88,7 @@ func ScaleMatrixAround[T Number](pivotX, pivotY, factorX, factorY T) Matrix[T] {
 // that compose the same matrix: a negative X factor comes back as a half turn and the Y factor
 // negated. For integer T each entry is rounded once.
 func TRSMatrix[T Number](deltaX, deltaY T, angle float64, factorX, factorY T) Matrix[T] {
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 
 	return Matrix[T]{
 		Multiply(factorX, cos), Multiply(factorY, -sin), deltaX,
@@ -140,10 +140,10 @@ func (m Matrix[T]) Translation() Vector[T] {
 // of its Y axis a quarter turn back, and the zero matrix gives zero.
 func (m Matrix[T]) Angle() float64 {
 	if m.A == 0 && m.D == 0 {
-		return math.Atan2(-float64(m.B), float64(m.E))
+		return atan2(-float64(m.B), float64(m.E))
 	}
 
-	return math.Atan2(float64(m.D), float64(m.A))
+	return atan2(float64(m.D), float64(m.A))
 }
 
 // Scaling returns the length of the transformed X axis and the determinant divided by it, negative
@@ -153,9 +153,9 @@ func (m Matrix[T]) Angle() float64 {
 func (m Matrix[T]) Scaling() Vector[T] {
 	f := m.Float()
 
-	x := math.Hypot(f.A, f.D)
+	x := hypot(f.A, f.D)
 	if x == 0 {
-		return Vector[T]{0, Cast[T](math.Hypot(f.B, f.E))}
+		return Vector[T]{0, Cast[T](hypot(f.B, f.E))}
 	}
 
 	return Vector[T]{Cast[T](x), Cast[T](f.determinant() / x)}
@@ -167,7 +167,7 @@ func (m Matrix[T]) Scaling() Vector[T] {
 func (m Matrix[T]) MaxScale() float64 {
 	e, k, g, h := m.halves()
 
-	return math.Hypot(e, k) + math.Hypot(g, h)
+	return hypot(e, k) + hypot(g, h)
 }
 
 // Determinant returns the determinant of the linear part.
@@ -197,13 +197,13 @@ func (m Matrix[T]) frame(angle float64, size Size[float64]) (float64, Vector[flo
 
 	switch {
 	case f.A == f.E && f.B == -f.D:
-		scale := math.Hypot(f.A, f.D)
+		scale := hypot(f.A, f.D)
 
-		return angle + math.Atan2(f.D, f.A), Vector[float64]{w * scale, h * scale}, 0, false
+		return angle + atan2(f.D, f.A), Vector[float64]{w * scale, h * scale}, 0, false
 	case f.A == -f.E && f.B == f.D:
-		scale := math.Hypot(f.A, f.D)
+		scale := hypot(f.A, f.D)
 
-		return math.Atan2(f.D, f.A) - angle, Vector[float64]{w * scale, h * scale}, 0, true
+		return atan2(f.D, f.A) - angle, Vector[float64]{w * scale, h * scale}, 0, true
 	}
 
 	return m.mapping(angle, size).decomposition()
@@ -213,7 +213,7 @@ func (m Matrix[T]) frame(angle float64, size Size[float64]) (float64, Vector[flo
 // circle stretched by the size and turned by the angle.
 func (m Matrix[T]) mapping(angle float64, size Size[float64]) Matrix[float64] {
 	f := m.Float()
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 	w, h := size.XY()
 
 	return Matrix[float64]{f.A, f.B, 0, f.D, f.E, 0}.Multiply(Matrix[float64]{cos * w, -sin * h, 0, sin * w, cos * h, 0})
@@ -229,8 +229,8 @@ func (m Matrix[T]) decomposition() (float64, Vector[float64], float64, bool) {
 	f := m.Float()
 	e, k, g, h := m.halves()
 
-	q, r := math.Hypot(e, k), math.Hypot(g, h)
-	anisotropy, rotation := math.Atan2(h, g), math.Atan2(k, e)
+	q, r := hypot(e, k), hypot(g, h)
+	anisotropy, rotation := atan2(h, g), atan2(k, e)
 	if r == 0 {
 		anisotropy = rotation
 	}

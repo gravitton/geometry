@@ -101,7 +101,7 @@ func (s Sector[T]) reach() float64 {
 		return reach
 	}
 
-	return reach * math.Sin(half) / half
+	return reach * sin(half) / half
 }
 
 // radii returns the two radii in float64, from Center to each end of the arc, the one to Start

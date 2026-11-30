@@ -148,18 +148,18 @@ func (e Ellipse[T]) parametricAngle(angle float64) float64 {
 		return angle
 	}
 
-	sin, cos := math.Sincos(angle)
+	sin, cos := sincos(angle)
 
-	return math.Atan2(w*sin, h*cos)
+	return atan2(w*sin, h*cos)
 }
 
 // extent returns the half extent of the turned ellipse along each world axis, in closed form, since
 // the boundary touches the box where its tangent is axis-aligned.
 func (e Ellipse[T]) extent() Vector[float64] {
 	w, h := e.Radius.Float().XY()
-	sin, cos := math.Sincos(e.Angle)
+	sin, cos := sincos(e.Angle)
 
-	return Vector[float64]{math.Hypot(w*cos, h*sin), math.Hypot(w*sin, h*cos)}
+	return Vector[float64]{hypot(w*cos, h*sin), hypot(w*sin, h*cos)}
 }
 
 // minMax returns the corners of Bounds, the center less and plus its extent, for integer T rounded
@@ -419,7 +419,7 @@ func (e Ellipse[T]) foot(a, b, x, y float64) (float64, float64) {
 func (Ellipse[T]) root(aspect, x, y float64) float64 {
 	gradient := aspect * x
 
-	s0, s1 := y-1, math.Hypot(gradient, y)-1
+	s0, s1 := y-1, hypot(gradient, y)-1
 
 	for {
 		s := (s0 + s1) / 2
@@ -500,7 +500,7 @@ func (e Ellipse[T]) chord(segment Segment[T]) (float64, float64, bool) {
 	along := -offset.Dot(direction) / lengthSquared
 	area := float64(w * h)
 	if area == 0 && lessOrEqualSquared(widthSquared, 0, epsilon) {
-		reach := math.Hypot(float64(direction.X*w), float64(direction.Y*h)) / lengthSquared
+		reach := hypot(float64(direction.X*w), float64(direction.Y*h)) / lengthSquared
 		if lessOrEqualSquared(4*float64(reach*reach)*lengthSquared, 0, epsilon) {
 			return along, along, true
 		}
@@ -545,7 +545,7 @@ func (e Ellipse[T]) touches(point Point[T], magnitude float64) bool {
 	local := e.localOffset(point)
 	x, y, extent := float64(local.X*h), float64(local.Y*w), float64(w*h)
 	level := float64(x*x) + float64(y*y) - float64(extent*extent)
-	gap := level / (2 * math.Hypot(float64(x*h), float64(y*w)))
+	gap := level / (2 * hypot(float64(x*h), float64(y*w)))
 
 	return lessOrEqualSquared(float64(gap*gap), 0, e.epsilon(magnitude))
 }

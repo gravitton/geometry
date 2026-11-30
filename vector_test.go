@@ -81,6 +81,15 @@ func TestVector_Length(t *testing.T) {
 	t.Run("float", func(t *testing.T) {
 		geomtest.AssertNumber(t, Vec(0.6, -0.25).Length(), 0.65)
 	})
+	t.Run("gives the same bits on every architecture", func(t *testing.T) {
+		assert.Equal(t, math.Float64bits(Vec(71.0, 74.125).Length()), math.Float64bits(102.64265986908171))
+		assert.Equal(t, math.Float64bits(Vec(-53.125, -74.125).Length()), math.Float64bits(91.19638836050473))
+	})
+	t.Run("of the zero vector, an infinity and NaN", func(t *testing.T) {
+		assert.Equal(t, Vec(0.0, 0.0).Length(), 0.0)
+		assert.Equal(t, Vec(math.Inf(-1), math.NaN()).Length(), math.Inf(1))
+		assert.True(t, math.IsNaN(Vec(math.NaN(), 1.0).Length()))
+	})
 }
 
 func TestVector_LengthSquared(t *testing.T) {
@@ -102,6 +111,10 @@ func TestVector_Angle(t *testing.T) {
 	})
 	t.Run("zero vector", func(t *testing.T) {
 		geomtest.AssertNumber(t, Vec(0, 0).Angle(), 0)
+	})
+	t.Run("gives the same bits on every architecture", func(t *testing.T) {
+		assert.Equal(t, math.Float64bits(Vec(-6.0, 9.875).Angle()), math.Float64bits(2.116781632300635))
+		assert.Equal(t, math.Float64bits(Vec(-4.875, -12.0).Angle()), math.Float64bits(-1.9566789961929703))
 	})
 }
 
@@ -410,6 +423,13 @@ func TestVector_Rotate(t *testing.T) {
 	})
 	t.Run("full turn is identity", func(t *testing.T) {
 		geomtest.AssertVector(t, Vec(0.6, -0.25).Rotate(2*Pi), Vec(0.6, -0.25))
+	})
+	t.Run("gives the same bits on every architecture", func(t *testing.T) {
+		assert.Equal(t, Vec(1.0, 0.0).Rotate(0.75), Vec(0.7316888688738209, 0.6816387600233342))
+	})
+	t.Run("by an angle past 2²⁹ radians", func(t *testing.T) {
+		assert.Equal(t, Vec(1.0, 0.0).Rotate(1e9), Vec(0.8378871813639024, 0.5458434494486994))
+		assert.Equal(t, Vec(1.0, 0.0).Rotate(-2e9), Vec(0.40410985738788996, -0.9147104586490411))
 	})
 }
 

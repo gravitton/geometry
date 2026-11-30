@@ -832,7 +832,7 @@ func (Rectangle[T]) edgesMeet(corners, others [4]Point[T], a, b Point[T]) bool {
 func (r Rectangle[T]) parallel(rectangle Rectangle[T]) bool {
 	w1, h1 := r.Size.Float().XY()
 	w2, h2 := rectangle.Size.Float().XY()
-	reach := float64(max(math.Hypot(w1, h1), math.Hypot(w2, h2)) / 2)
+	reach := float64(max(hypot(w1, h1), hypot(w2, h2)) / 2)
 	magnitude := max(r.Center.magnitude(), rectangle.Center.magnitude()) + reach
 	turn := AngleDistance(r.Angle, rectangle.Angle)
 

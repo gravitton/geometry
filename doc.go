@@ -106,9 +106,7 @@
 // # Reproducibility
 //
 // Every product is rounded before it is added, so no fused multiply-add changes the result and the
-// same inputs give the same bits on every architecture. The exception is what the math package
-// computes: a point placed from an angle, by Rotate or the vertices of a RegularPolygon, can
-// differ in the last bit between architectures.
+// same inputs give the same bits on every architecture, angles and lengths included.
 //
 // # Performance
 //
