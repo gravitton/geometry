@@ -657,6 +657,7 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 - [What generics over number types cost in Go][link-post-generics]
 - [Closed boundaries within a tolerance in a Go geometry library][link-post-boundaries]
 - [Fused multiply-add in Go: the same float bits on amd64 and arm64][link-post-fused]
+- [2D collision detection in Go: contacts, sweeps and raycasts][link-post-collisions]
 
 ## Credits
 
@@ -686,3 +687,4 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-post-generics]:       https://gravitton.github.io/blog/posts/generic-numbers/
 [link-post-boundaries]:     https://gravitton.github.io/blog/posts/closed-boundaries/
 [link-post-fused]:          https://gravitton.github.io/blog/posts/fused-multiply-add/
+[link-post-collisions]:     https://gravitton.github.io/blog/posts/collisions/
