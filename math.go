@@ -157,13 +157,11 @@ func FloorDiv[T Number](n, m T) T {
 	}
 
 	a, b := int64(n), int64(m)
-
-	quotient := a / b
-	if a%b != 0 && (a < 0) != (b < 0) {
-		quotient--
+	if a%b != 0 && a^b < 0 {
+		return T(a/b - 1)
 	}
 
-	return T(quotient)
+	return T(a / b)
 }
 
 // IsFinite reports whether x is neither NaN nor infinite, the values Cast and Int take into an
