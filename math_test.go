@@ -250,9 +250,30 @@ func TestFloorDiv(t *testing.T) {
 	t.Run("defined integer types", func(t *testing.T) {
 		geomtest.AssertNumber(t, FloorDiv(namedInt(-12), 8), namedInt(-2))
 	})
+	t.Run("the most negative int64 by -1 overflows back to itself", func(t *testing.T) {
+		geomtest.AssertNumber(t, FloorDiv[int64](math.MinInt64, -1), math.MinInt64)
+	})
+	t.Run("a float floors the quotient", func(t *testing.T) {
+		assert.Equal(t, FloorDiv(7.5, 2.0), 3.0)
+		assert.Equal(t, FloorDiv(-7.5, 2.0), -4.0)
+		assert.Equal(t, FloorDiv(-8.0, 2.0), -4.0)
+		assert.Equal(t, FloorDiv(7.5, -2.0), -4.0)
+		assert.Equal(t, FloorDiv[float32](-0.5, 3), -1)
+		assert.Equal(t, FloorDiv(namedFloat64(5), 2), namedFloat64(2))
+	})
+	t.Run("a float agrees with an integer of the same values", func(t *testing.T) {
+		for n := -20; n <= 20; n++ {
+			for _, m := range []int{-7, -3, -1, 1, 2, 3, 8} {
+				assert.Equal(t, FloorDiv(float64(n), float64(m)), float64(FloorDiv(n, m)), fmt.Sprint(n, " by ", m, ": "))
+			}
+		}
+	})
 	t.Run("a zero divisor panics", func(t *testing.T) {
 		assert.PanicsWith(t, func() {
 			FloorDiv(5, 0)
+		}, ErrDivisionByZero)
+		assert.PanicsWith(t, func() {
+			FloorDiv(5.0, 0)
 		}, ErrDivisionByZero)
 	})
 	t.Run("a narrow T near the end of its range", func(t *testing.T) {

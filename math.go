@@ -143,20 +143,27 @@ func FloorMod[T Integer](n, m T) T {
 	return remainder
 }
 
-// FloorDiv returns n divided by m rounded toward negative infinity, the quotient whose remainder
-// FloorMod returns, so FloorDiv(n, m)·m + FloorMod(n, m) is n. The most negative T divided by -1
-// overflows back to itself, as the / operator does. It panics for a zero m.
-func FloorDiv[T Integer](n, m T) T {
+// FloorDiv returns n divided by m rounded toward negative infinity. For an integer T it is the
+// quotient whose remainder FloorMod returns, so FloorDiv(n, m)·m + FloorMod(n, m) is n, and the
+// most negative T divided by -1 overflows back to itself, as the / operator does; for a float T it
+// is the floor of the quotient taken in float64. It panics for a zero m.
+func FloorDiv[T Number](n, m T) T {
 	if m == 0 {
 		panic(ErrDivisionByZero)
 	}
 
-	quotient := n / m
-	if n%m != 0 && (n < 0) != (m < 0) {
+	if !IsInteger[T]() {
+		return T(math.Floor(float64(n) / float64(m)))
+	}
+
+	a, b := int64(n), int64(m)
+
+	quotient := a / b
+	if a%b != 0 && (a < 0) != (b < 0) {
 		quotient--
 	}
 
-	return quotient
+	return T(quotient)
 }
 
 // IsFinite reports whether x is neither NaN nor infinite, the values Cast and Int take into an
