@@ -350,14 +350,6 @@ Every boundary test is closed and tolerant: the edge is inside, and so is a poin
 by the coordinate type. A rectangle contains the corners it was built from, even where its own corners round away
 from them.
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/corners-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/corners-light.svg">
-  <img alt="Both corners of a rectangle magnified a hundred trillion times: the top-left corner it returns lies right of and below the corner it was built from, which an exact test puts outside, and the bottom-right corner lies below its given corner, which stays inside; Contains is true for both" src="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/corners-light.svg">
-</picture>
-</p>
-
 ```go
 low, high := geom.Pt(851.43, 30.29), geom.Pt(1274.32, 989.16)
 rectangle := geom.RectangleFromMinMax(low, high)

@@ -20,7 +20,6 @@ var figures = []figure{
 	{"polygons", polygons},
 	{"regular-polygons", regularPolygons},
 	{"intersections", intersections},
-	{"corners", corners},
 	{"casts", casts},
 	{"tunnelling", tunnelling},
 	{"lines", lines},
@@ -378,53 +377,6 @@ func intersections(t theme) []*panel {
 	}
 
 	return []*panel{circles, clipPolygon, clipSector, clipRectangle}
-}
-
-func corners(t theme) []*panel {
-	const magnified = 1e14
-
-	low := geom.Pt(851.43, 30.29)
-	high := geom.Pt(1274.32, 989.16)
-	rectangle := geom.RectangleFromMinMax(low, high)
-	topLeft, bottomRight := rectangle.TopLeft(), rectangle.BottomRight()
-	area := geom.Bx(geom.Pt(0.0, 0.0), geom.Pt(15.0, 15.0))
-
-	exact := func(at point) string {
-		if topLeft.X <= at.X && at.X <= bottomRight.X && topLeft.Y <= at.Y && at.Y <= bottomRight.Y {
-			return "inside"
-		}
-
-		return "outside"
-	}
-	magnify := func(at, given, origin point) point {
-		return origin.Add(at.Subtract(given).Multiply(magnified))
-	}
-
-	first := paper(t, "rectangle.TopLeft()", area)
-	given := geom.Pt(1.0, 1.0)
-	corner := magnify(topLeft, low, given)
-	first.area([]point{corner, geom.Pt(area.Max.X, corner.Y), area.Max, geom.Pt(corner.X, area.Max.Y)}, style{fill: t.coolSoft})
-	first.line(corner, geom.Pt(area.Max.X, corner.Y), style{stroke: t.cool, width: 2.5})
-	first.line(corner, geom.Pt(corner.X, area.Max.Y), style{stroke: t.cool, width: 2.5})
-	first.line(given, corner, style{stroke: t.muted, width: 1, dashed: true})
-	first.ring(given, t.ink)
-	first.named(given, "low", 0.6, 0.9)
-	first.result(corner, "TopLeft()", -0.6, 1.0)
-	first.note = fmt.Sprintf("low is %s by an exact test, and Contains(low) is %t", exact(low), rectangle.Contains(low))
-
-	second := paper(t, "rectangle.BottomRight()", area)
-	given = geom.Pt(13.0, 1.0)
-	corner = magnify(bottomRight, high, given)
-	second.area([]point{area.Min, geom.Pt(corner.X, area.Min.Y), corner, geom.Pt(area.Min.X, corner.Y)}, style{fill: t.coolSoft})
-	second.line(corner, geom.Pt(corner.X, area.Min.Y), style{stroke: t.cool, width: 2.5})
-	second.line(corner, geom.Pt(area.Min.X, corner.Y), style{stroke: t.cool, width: 2.5})
-	second.line(given, corner, style{stroke: t.muted, width: 1, dashed: true})
-	second.ring(given, t.ink)
-	second.named(given, "high", -0.6, 0.9)
-	second.result(corner, "BottomRight()", -0.6, 1.0)
-	second.note = fmt.Sprintf("high is %s by an exact test, and Contains(high) is %t", exact(high), rectangle.Contains(high))
-
-	return []*panel{first, second}
 }
 
 func casts(t theme) []*panel {
