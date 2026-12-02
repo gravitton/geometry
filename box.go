@@ -620,6 +620,13 @@ func (b Box[T]) Wrap(point Point[T]) Point[T] {
 	return Point[T]{Wrap(point.X, b.Min.X, b.Max.X), Wrap(point.Y, b.Min.Y, b.Max.Y)}
 }
 
+// WrapBox returns the given box moved by whole extents of this one on each axis so that its Min
+// lies in it, as Wrap moves a point; its size is kept, so it may reach past Max. A box already
+// within it is returned unchanged.
+func (b Box[T]) WrapBox(box Box[T]) Box[T] {
+	return box.Translate(b.Wrap(box.Min).Subtract(box.Min))
+}
+
 // Equal reports whether the boxes have equal corners.
 func (b Box[T]) Equal(box Box[T]) bool {
 	return b.Min.Equal(box.Min) && b.Max.Equal(box.Max)

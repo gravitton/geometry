@@ -1227,6 +1227,33 @@ func TestBox_Wrap(t *testing.T) {
 	})
 }
 
+func TestBox_WrapBox(t *testing.T) {
+	world := BoxFromMinMax(Pt(-2, 1), Pt(8, 5))
+
+	t.Run("a box inside is kept", func(t *testing.T) {
+		geomtest.AssertBox(t, world.WrapBox(Bx(Pt(3, 2), Pt(5, 4))), Bx(Pt(3, 2), Pt(5, 4)))
+		geomtest.AssertBox(t, world.Float().WrapBox(Bx(Pt(0.1, 1.1), Pt(0.3, 1.7))), Bx(Pt(0.1, 1.1), Pt(0.3, 1.7)))
+	})
+	t.Run("a box outside is moved by whole extents, its size kept", func(t *testing.T) {
+		geomtest.AssertBox(t, world.WrapBox(Bx(Pt(9, 6), Pt(12, 7))), Bx(Pt(-1, 2), Pt(2, 3)))
+		geomtest.AssertBox(t, world.WrapBox(Bx(Pt(-25, 17), Pt(-24, 30))), Bx(Pt(5, 1), Pt(6, 14)))
+	})
+	t.Run("a box reaching past Max keeps reaching past it", func(t *testing.T) {
+		geomtest.AssertBox(t, world.WrapBox(Bx(Pt(17, 3), Pt(20, 4))), Bx(Pt(7, 3), Pt(10, 4)))
+	})
+	t.Run("over the fixtures, Min lies where Wrap puts it and the size is kept", func(t *testing.T) {
+		for _, b := range boxFixtures {
+			for _, other := range boxFixtures {
+				wrapped := b.WrapBox(other)
+				message := fmt.Sprintf("%s in %s: ", other, b)
+
+				geomtest.AssertPoint(t, wrapped.Min, b.Wrap(other.Min), message)
+				geomtest.AssertSize(t, wrapped.Size(), other.Size(), message)
+			}
+		}
+	})
+}
+
 func TestBox_Equal(t *testing.T) {
 	box := BoxFromMinMax(Pt(0.0, 0.0), Pt(1.0, 2.0))
 

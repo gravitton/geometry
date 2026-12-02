@@ -16,6 +16,7 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 ### Added
 - `IsInteger` reports whether a number type is an integer type, decided at compile time for each instantiation
 - `EpsilonAt` returns the boundary tolerance of a number type at a magnitude, Epsilon near the origin and a few ulps far from it
+- `Box.WrapBox` returns a box moved by whole extents of the box so that its Min lies in it, as `Box.Wrap` moves a point, its size kept
 
 ### Changed
 - `FloorDiv` takes any number type, flooring the quotient of a float
