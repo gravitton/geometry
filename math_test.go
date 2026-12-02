@@ -327,6 +327,10 @@ func TestWrap(t *testing.T) {
 		geomtest.AssertNumber(t, Wrap(5, -2, 8), 5)
 		geomtest.AssertNumber(t, Wrap(-2, -2, 8), -2)
 	})
+	t.Run("a float inside the range keeps its bits", func(t *testing.T) {
+		assert.Equal(t, Wrap(0.3, -1.95, 5.4), 0.3)
+		assert.Equal(t, Wrap(1.1, -1.95, 5.4), 1.1)
+	})
 	t.Run("outside the range, moved by whole extents", func(t *testing.T) {
 		geomtest.AssertNumber(t, Wrap(9, -2, 8), -1)
 		geomtest.AssertNumber(t, Wrap(-3, -2, 8), 7)

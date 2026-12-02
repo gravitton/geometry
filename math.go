@@ -179,10 +179,14 @@ func Clamp[T Number](value, min, max T) T {
 }
 
 // Wrap returns the value moved by whole extents of [min, max) into it, as on a range whose ends
-// meet: max gives min. With max not above min it gives min, and an infinite value gives NaN.
+// meet: a value within it is returned unchanged, and max gives min. With max not above min it
+// gives min, and an infinite value gives NaN.
 func Wrap[T Number](value, min, max T) T {
 	if !(max > min) {
 		return min
+	}
+	if value > min && value < max {
+		return value
 	}
 
 	extent := float64(max) - float64(min)

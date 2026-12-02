@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.23.0...main)
 
+### Fixed
+- `Wrap` and `Box.Wrap` return a value already within the range unchanged, where taking it out of the range and back moved one float in two by an ulp
+
 ## [v1.23.0](https://github.com/gravitton/geometry/compare/v1.22.1...v1.23.0) (2026-12-01)
 
 ### Added
