@@ -5,14 +5,6 @@ import (
 	"slices"
 )
 
-// flattenDepth bounds how many times a curve is halved while flattened, so a curve no tolerance can
-// be met on, NaN included, still ends.
-const flattenDepth = 10
-
-// bezierDepth bounds how many times a curve is halved while a segment is cast at it, far more than
-// a piece needs to be straight within the tolerance of its magnitude.
-const bezierDepth = 32
-
 // CubicBezier is a curve from Start to End, leaving Start toward Control1 and reaching End from
 // Control2. It lies within the hull of the four points and passes through neither control point in
 // general.
@@ -261,3 +253,11 @@ func (b CubicBezier[T]) String() string {
 
 	return string(buf)
 }
+
+// flattenDepth bounds how many times a curve is halved while flattened, so a curve no tolerance can
+// be met on, NaN included, still ends.
+const flattenDepth = 10
+
+// bezierDepth bounds how many times a curve is halved while a segment is cast at it, far more than
+// a piece needs to be straight within the tolerance of its magnitude.
+const bezierDepth = 32
