@@ -2597,7 +2597,7 @@ type foreignShape[T Number] struct {
 
 var (
 	// farOffsets move the float32 fixtures to where an ulp of float32 exceeds Delta32, so a point
-	// rounded into T stays on the boundary it was computed on only by the tolerance epsilonAt
+	// rounded into T stays on the boundary it was computed on only by the tolerance EpsilonAt
 	// widens with the coordinates.
 	farOffsets = []Vector[float32]{Vec[float32](1e4, -5e3), Vec[float32](1e5, -5e4)}
 

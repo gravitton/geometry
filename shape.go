@@ -650,7 +650,7 @@ func nonConvex[T Number](shape Shape[T]) (Polygon[T], bool) {
 	case Polygon[T]:
 		return kind, !kind.IsConvex()
 	case RegularPolygon[T]:
-		if isInt[T]() && !kind.isConvex() {
+		if IsInteger[T]() && !kind.isConvex() {
 			return kind.Polygon(), true
 		}
 	}

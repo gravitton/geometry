@@ -13,6 +13,10 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.23.0...main)
 
+### Added
+- `IsInteger` reports whether a number type is an integer type, decided at compile time for each instantiation
+- `EpsilonAt` returns the boundary tolerance of a number type at a magnitude, Epsilon near the origin and a few ulps far from it
+
 ### Fixed
 - `Wrap` and `Box.Wrap` return a value already within the range unchanged, where taking it out of the range and back moved one float in two by an ulp
 

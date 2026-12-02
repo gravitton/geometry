@@ -5,11 +5,24 @@ import (
 	"strconv"
 )
 
+// IsInteger reports whether T is one of the [Integer] types. Each instantiation decides it at
+// compile time, so a branch on it costs nothing.
+func IsInteger[T Number]() bool {
+	return T(1)/T(2) == 0
+}
+
+// isFloat32 reports whether a float T is 32-bit: a third taken in T is the float64 third only in
+// float64. It is asked only after IsInteger, since an integer third is zero, and avoids
+// unsafe.Sizeof to keep the package free of the unsafe import.
+func isFloat32[T Number]() bool {
+	return float64(T(1)/T(3)) != 1.0/3
+}
+
 // Cast converts a float64 to T, rounding half away from zero for an integer T. It panics for a
 // non-finite value and an integer T; a float T keeps it. A finite value outside the range of an
 // integer T is not checked and stores a platform-dependent value.
 func Cast[T Number](value float64) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		if !IsFinite(value) {
 			panic(ErrNonFinite)
 		}
@@ -23,7 +36,7 @@ func Cast[T Number](value float64) T {
 // castUp converts a float64 to T as Cast does, but rounds up for an integer T: the cast of an
 // extent that must still reach what it was measured to, the radius of a BoundingCircle.
 func castUp[T Number](value float64) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return Cast[T](math.Ceil(value))
 	}
 
@@ -33,7 +46,7 @@ func castUp[T Number](value float64) T {
 // Int converts a Number to int: an integer T by plain conversion, truncated where int is narrower
 // than T, and a float T through Cast.
 func Int[T Number](value T) int {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return int(value)
 	}
 
@@ -56,7 +69,7 @@ const stringSize = 128
 
 // appendString appends the number to dst as String prints it and returns the extended slice.
 func appendString[T Number](dst []byte, value T) []byte {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return strconv.AppendInt(dst, int64(value), 10)
 	}
 
@@ -74,7 +87,7 @@ func appendString[T Number](dst []byte, value T) []byte {
 // once. Defined types parse like their underlying type, and the literals strconv.ParseFloat
 // accepts, NaN and Inf among them, parse into a float T.
 func Parse[T Number](s string) (T, error) {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		v, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			return 0, err
@@ -104,16 +117,4 @@ func Parse[T Number](s string) (T, error) {
 // value that does not fit T.
 func rangeError(s string) error {
 	return &strconv.NumError{Func: "Parse", Num: s, Err: strconv.ErrRange}
-}
-
-// isInt reports whether T is an integer type.
-func isInt[T Number]() bool {
-	return T(1)/T(2) == 0
-}
-
-// isFloat32 reports whether a float T is 32-bit: a third taken in T is the float64 third only in
-// float64. It is asked only after isInt, since an integer third is zero, and avoids unsafe.Sizeof
-// to keep the package free of the unsafe import.
-func isFloat32[T Number]() bool {
-	return float64(T(1)/T(3)) != 1.0/3
 }

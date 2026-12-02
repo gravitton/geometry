@@ -10,6 +10,26 @@ import (
 	"github.com/gravitton/geometry/geomtest"
 )
 
+func TestIsInteger(t *testing.T) {
+	t.Run("integer types", func(t *testing.T) {
+		assert.True(t, IsInteger[int]())
+		assert.True(t, IsInteger[int8]())
+		assert.True(t, IsInteger[int16]())
+		assert.True(t, IsInteger[int32]())
+		assert.True(t, IsInteger[int64]())
+	})
+	t.Run("float types", func(t *testing.T) {
+		assert.False(t, IsInteger[float32]())
+		assert.False(t, IsInteger[float64]())
+	})
+	t.Run("defined types follow their underlying kind", func(t *testing.T) {
+		assert.True(t, IsInteger[namedInt]())
+		assert.True(t, IsInteger[namedInt8]())
+		assert.False(t, IsInteger[namedFloat32]())
+		assert.False(t, IsInteger[namedFloat64]())
+	})
+}
+
 func TestCast(t *testing.T) {
 	t.Run("int rounds half away from zero", func(t *testing.T) {
 		assertCast[int](t, 1, 1)

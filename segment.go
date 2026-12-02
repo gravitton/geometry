@@ -208,7 +208,7 @@ func (s Segment[T]) DistanceTo(point Point[T]) float64 {
 // DistanceSquaredTo returns the square of DistanceTo.
 func (s Segment[T]) DistanceSquaredTo(point Point[T]) float64 {
 	distance := s.distanceSquaredTo(point)
-	if lessOrEqualSquared(distance, 0, epsilonAt[T](max(s.magnitude(), point.magnitude()))) {
+	if lessOrEqualSquared(distance, 0, EpsilonAt[T](max(s.magnitude(), point.magnitude()))) {
 		return 0
 	}
 
@@ -1269,7 +1269,7 @@ func (s Segment[T]) chord(circle Circle[T]) (float64, float64, bool) {
 // entry and End the exit, so a segment and its Reverse keep the same crossing, unless the chord
 // lies wholly past the endpoint, where it replaces the end of the chord it meets.
 func (s Segment[T]) snapToEndpoint(entry, exit, endpoint float64) (float64, float64) {
-	epsilon := ratio(epsilonAt[T](s.magnitude()), s.Length())
+	epsilon := ratio(EpsilonAt[T](s.magnitude()), s.Length())
 
 	if endpoint == 0 {
 		if entry < 0 && exit <= epsilon {
@@ -1310,7 +1310,7 @@ func (s Segment[T]) pointsAt(fractions ...float64) Pair[Point[T]] {
 // containsAt reports whether the fraction t lies on the segment, the ends widened by the tolerance
 // scaled to the length, so it is the same distance Contains applies.
 func (s Segment[T]) containsAt(t float64) bool {
-	epsilon := ratio(epsilonAt[T](s.magnitude()), s.Length())
+	epsilon := ratio(EpsilonAt[T](s.magnitude()), s.Length())
 
 	return LessOrEqualDelta(0, t, epsilon) && LessOrEqualDelta(t, 1, epsilon)
 }

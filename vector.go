@@ -267,7 +267,7 @@ func (v Vector[T]) Normalize() Vector[T] {
 		return Vector[T]{1, 0}
 	}
 
-	if isInt[T]() {
+	if IsInteger[T]() {
 		if Abs(v.X) >= Abs(v.Y) {
 			return Vector[T]{Sign(v.X), 0}
 		}
@@ -407,7 +407,7 @@ func (v Vector[T]) Less(length T) bool {
 // that radius about the origin. No vector is at most a negative length: the tolerance widens the
 // boundary, never the sign.
 func (v Vector[T]) LessOrEqual(length T) bool {
-	return length >= 0 && lessOrEqualSquared(v.Float().LengthSquared(), float64(length), epsilonAt[T](float64(length)))
+	return length >= 0 && lessOrEqualSquared(v.Float().LengthSquared(), float64(length), EpsilonAt[T](float64(length)))
 }
 
 // hasDirection reports whether the vector is not the exact zero vector, ignoring the tolerance,

@@ -335,7 +335,7 @@ func (b Box[T]) DistanceSquaredToBox(box Box[T]) float64 {
 	dy := max(a2.Y-b1.Y, a1.Y-b2.Y, 0)
 
 	distance := float64(dx*dx) + float64(dy*dy)
-	if lessOrEqualSquared(distance, 0, epsilonAt[T](max(b.magnitude(), box.magnitude()))) {
+	if lessOrEqualSquared(distance, 0, EpsilonAt[T](max(b.magnitude(), box.magnitude()))) {
 		return 0
 	}
 

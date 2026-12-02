@@ -57,13 +57,13 @@ func (m minkowski[T, A, B]) magnitude() float64 {
 func (m minkowski[T, A, B]) tolerance() float64 {
 	magnitude := m.magnitude()
 
-	return max(epsilonAt[T](magnitude), epsilonAt[float64](magnitude))
+	return max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
 // precision returns the tolerance of float64 at the magnitude of the pair, the arithmetic every gap
 // is measured in, which nearest closes on whatever T is.
 func (m minkowski[T, A, B]) precision() float64 {
-	return epsilonAt[float64](m.magnitude())
+	return EpsilonAt[float64](m.magnitude())
 }
 
 // intersects reports whether the shapes share a point within the tolerance, the one every other

@@ -101,7 +101,7 @@ func (a Arc[T]) minMax() (Point[T], Point[T]) {
 	a1, b1 := minMaxOf(points[:n])
 
 	epsilon := 0.0
-	if isInt[T]() {
+	if IsInteger[T]() {
 		epsilon = a.epsilon(0)
 	}
 
@@ -380,7 +380,7 @@ func (a Arc[T]) containsSquared(distanceSquared, magnitude float64) bool {
 func (a Arc[T]) epsilon(magnitude float64) float64 {
 	magnitude = max(a.magnitude(), magnitude)
 
-	return max(epsilonAt[T](magnitude), epsilonAt[float64](magnitude))
+	return max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
 // Equal reports whether the arcs have equal center, radius, angle and sweep. The angles are

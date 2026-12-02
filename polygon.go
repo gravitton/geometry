@@ -622,7 +622,7 @@ func (p Polygon[T]) appendKept(dst []Point[T], from, to int, tolerance float64) 
 		}
 	}
 
-	if farthest == from || lessOrEqualSquared(distance, tolerance, epsilonAt[T](max(edge.magnitude(), p.Points[farthest%n].magnitude()))) {
+	if farthest == from || lessOrEqualSquared(distance, tolerance, EpsilonAt[T](max(edge.magnitude(), p.Points[farthest%n].magnitude()))) {
 		return dst, 0
 	}
 
@@ -700,7 +700,7 @@ func (p Polygon[T]) ContainsCapsule(capsule Capsule[T]) bool {
 	}
 
 	for edge := range p.Edges() {
-		if !greaterOrEqualSquared(edge.DistanceSquaredToSegment(capsule.Segment), float64(capsule.Radius), epsilonAt[T](max(edge.magnitude(), capsule.magnitude()))) {
+		if !greaterOrEqualSquared(edge.DistanceSquaredToSegment(capsule.Segment), float64(capsule.Radius), EpsilonAt[T](max(edge.magnitude(), capsule.magnitude()))) {
 			return false
 		}
 	}
@@ -1362,7 +1362,7 @@ func (p Polygon[T]) containsMidpoint(a, b Point[T]) bool {
 func (p Polygon[T]) containsPoint(point Point[float64], floor float64) bool {
 	inside := false
 	for edge := range p.Edges() {
-		if lessOrEqualSquared(edge.Float().distanceSquaredTo(point), 0, max(epsilonAt[T](max(edge.magnitude(), point.magnitude())), floor)) {
+		if lessOrEqualSquared(edge.Float().distanceSquaredTo(point), 0, max(EpsilonAt[T](max(edge.magnitude(), point.magnitude())), floor)) {
 			return true
 		}
 
@@ -1446,7 +1446,7 @@ func (p Polygon[T]) leavesThrough(point Point[T], toPrevious, toNext Vector[floa
 	}
 
 	start, end, origin := segment.Start.Float(), segment.End.Float(), point.Float()
-	epsilon := epsilonAt[T](max(point.magnitude(), segment.magnitude()))
+	epsilon := EpsilonAt[T](max(point.magnitude(), segment.magnitude()))
 
 	return !p.admits(toPrevious, toNext, start.Subtract(origin), epsilon) ||
 		!p.admits(toPrevious, toNext, end.Subtract(origin), epsilon)
@@ -1580,7 +1580,7 @@ func (p Polygon[T]) isFlat() bool {
 // the bound walks the vertices. The tolerance is taken at the first vertex widened by the length,
 // never below that of any vertex.
 func (p Polygon[T]) isFlatWithin(twiceArea, length float64) bool {
-	epsilon := epsilonAt[T](p.Points[0].magnitude() + length)
+	epsilon := EpsilonAt[T](p.Points[0].magnitude() + length)
 	bound := float64(4*epsilon) + float64(float64(len(p.Points))*0x1p-48*length)
 
 	return math.Abs(twiceArea) <= float64(bound*length) && p.isFlat()

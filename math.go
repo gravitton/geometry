@@ -73,7 +73,7 @@ func Sign[T Number](x T) T {
 
 // Round returns x rounded to the nearest integer, half away from zero; an integer T is unchanged.
 func Round[T Number](x T) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return x
 	}
 
@@ -84,7 +84,7 @@ func Round[T Number](x T) T {
 // a value shifted by an integer is the rounded value shifted by it, the rounding of a lattice. An
 // integer T is unchanged.
 func RoundHalfUp[T Number](x T) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return x
 	}
 
@@ -99,7 +99,7 @@ func RoundHalfUp[T Number](x T) T {
 
 // Floor returns the largest integer at most x; an integer T is unchanged.
 func Floor[T Number](x T) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return x
 	}
 
@@ -108,7 +108,7 @@ func Floor[T Number](x T) T {
 
 // Ceil returns the smallest integer at least x; an integer T is unchanged.
 func Ceil[T Number](x T) T {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return x
 	}
 
@@ -267,7 +267,7 @@ func MoveToward[T Number](value, target T, step float64) T {
 // The tolerance is absolute, so far from zero it falls below one ulp and becomes exact equality.
 // EqualRelative holds at any magnitude.
 func Equal[T Number](a, b T) bool {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return a == b
 	}
 
@@ -283,7 +283,7 @@ func EqualDelta[T Number](a, b T, delta float64) bool {
 // EqualRelative reports whether a and b are equal within EpsilonRelative, a tolerance that scales
 // with their magnitude, exactly for an integer T.
 func EqualRelative[T Number](a, b T) bool {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return a == b
 	}
 
@@ -292,7 +292,7 @@ func EqualRelative[T Number](a, b T) bool {
 
 // LessOrEqual reports whether a is at most b within Epsilon of T, exactly for an integer T.
 func LessOrEqual[T Number](a, b T) bool {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return a <= b
 	}
 
@@ -306,7 +306,7 @@ func LessOrEqualDelta[T Number](a, b T, delta float64) bool {
 
 // lessOrEqualSquared reports whether a distance, given as its square a2, is at most b within the
 // epsilon. It is the one comparison against a radius or a segment: every Contains, DistanceTo and
-// Intersects makes it at the epsilonAt of what it compares, so every test rounds alike at the
+// Intersects makes it at the EpsilonAt of what it compares, so every test rounds alike at the
 // boundary and no distance is rooted to be compared. A zero b is the tolerance alone.
 func lessOrEqualSquared(a2, b, epsilon float64) bool {
 	reach := b + epsilon
@@ -331,7 +331,7 @@ func equalSquared(a2, b, epsilon float64) bool {
 // Epsilon returns the equality tolerance of T: zero for an integer T, Delta32 for float32 and Delta
 // for float64, whatever the values compared.
 func Epsilon[T Number]() float64 {
-	if isInt[T]() {
+	if IsInteger[T]() {
 		return 0
 	}
 
@@ -354,13 +354,13 @@ func EpsilonRelative[T Number](a, b T) float64 {
 	return Epsilon[T]() * magnitude
 }
 
-// epsilonAt returns the boundary tolerance at the magnitude, the largest absolute coordinate a
-// comparison reads: Epsilon of T, or the magnitude times twice the machine epsilon of T, two to
+// EpsilonAt returns the boundary tolerance of T at the magnitude, the largest absolute coordinate
+// a comparison reads: Epsilon of T, or the magnitude times twice the machine epsilon of T, two to
 // four ulps, where wider, so a point rounded into T far from the origin stays on the boundary it
-// was computed on. It is zero for an integer T, and NaN, which admits nothing, for the NaN
-// magnitude of an infinite coordinate.
-func epsilonAt[T Number](magnitude float64) float64 {
-	if isInt[T]() {
+// was computed on. It is zero for an integer T, and NaN, which admits nothing, for a NaN
+// magnitude.
+func EpsilonAt[T Number](magnitude float64) float64 {
+	if IsInteger[T]() {
 		return 0
 	}
 

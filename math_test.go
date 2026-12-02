@@ -741,6 +741,38 @@ func TestEpsilonRelative(t *testing.T) {
 	})
 }
 
+func TestEpsilonAt(t *testing.T) {
+	t.Run("int compares exactly at any magnitude", func(t *testing.T) {
+		geomtest.AssertNumber(t, EpsilonAt[int](0), 0.0)
+		geomtest.AssertNumber(t, EpsilonAt[int64](1e15), 0.0)
+		geomtest.AssertNumber(t, EpsilonAt[namedInt8](100), 0.0)
+	})
+	t.Run("is Epsilon near the origin", func(t *testing.T) {
+		geomtest.AssertNumber(t, EpsilonAt[float64](0), Delta)
+		geomtest.AssertNumber(t, EpsilonAt[float64](1000), Delta)
+		geomtest.AssertNumber(t, EpsilonAt[float32](0), Delta32)
+		geomtest.AssertNumber(t, EpsilonAt[namedFloat32](10), Delta32)
+	})
+	t.Run("widens to a few ulps of T far from the origin", func(t *testing.T) {
+		assert.Equal(t, EpsilonAt[float64](1e12), 1e12*0x1p-51)
+		assert.Equal(t, EpsilonAt[float32](1e5), 1e5*0x1p-22)
+		assert.Equal(t, EpsilonAt[namedFloat64](1e12), 1e12*0x1p-51)
+	})
+	t.Run("is NaN for a NaN magnitude", func(t *testing.T) {
+		assert.True(t, math.IsNaN(EpsilonAt[float64](math.NaN())))
+		assert.True(t, math.IsNaN(EpsilonAt[float32](math.NaN())))
+	})
+	t.Run("is never below Epsilon and never falls as the magnitude grows", func(t *testing.T) {
+		previous := 0.0
+		for magnitude := 0.5; magnitude < 1e20; magnitude *= 3 {
+			epsilon := EpsilonAt[float64](magnitude)
+			assert.GreaterOrEqual(t, epsilon, Epsilon[float64](), fmt.Sprintf("%g: ", magnitude))
+			assert.GreaterOrEqual(t, epsilon, previous, fmt.Sprintf("%g: ", magnitude))
+			previous = epsilon
+		}
+	})
+}
+
 func TestToRadians(t *testing.T) {
 	geomtest.AssertNumber(t, ToRadians(0), 0.0)
 	geomtest.AssertNumber(t, ToRadians(90), Pi/2)

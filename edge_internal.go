@@ -32,7 +32,7 @@ type edgeWalk[T Number] struct {
 // zero whatever the remaining edges say.
 func (w *edgeWalk[T]) step(edge Segment[T], point Point[T]) bool {
 	distance := edge.distanceSquaredTo(point)
-	if lessOrEqualSquared(distance, 0, epsilonAt[T](max(edge.magnitude(), point.magnitude()))) {
+	if lessOrEqualSquared(distance, 0, EpsilonAt[T](max(edge.magnitude(), point.magnitude()))) {
 		w.distance = 0
 
 		return true

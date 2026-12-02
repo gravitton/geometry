@@ -284,7 +284,7 @@ func (c Capsule[T]) IntersectsCircle(circle Circle[T]) bool {
 
 // IntersectsCapsule reports whether the capsules share a point.
 func (c Capsule[T]) IntersectsCapsule(capsule Capsule[T]) bool {
-	return lessOrEqualSquared(c.Segment.DistanceSquaredToSegment(capsule.Segment), float64(c.Radius)+float64(capsule.Radius), epsilonAt[T](max(c.magnitude(), capsule.magnitude())))
+	return lessOrEqualSquared(c.Segment.DistanceSquaredToSegment(capsule.Segment), float64(c.Radius)+float64(capsule.Radius), EpsilonAt[T](max(c.magnitude(), capsule.magnitude())))
 }
 
 // IntersectsSector reports whether the capsule and the sector share a point.
@@ -521,7 +521,7 @@ func (c Capsule[T]) fractions(segment Segment[T]) ([2]float64, int) {
 // containsSquared reports whether a point at the squared distance from the segment lies in the
 // capsule, within the tolerance.
 func (c Capsule[T]) containsSquared(distanceSquared, magnitude float64) bool {
-	return lessOrEqualSquared(distanceSquared, float64(c.Radius), epsilonAt[T](max(c.magnitude(), magnitude)))
+	return lessOrEqualSquared(distanceSquared, float64(c.Radius), EpsilonAt[T](max(c.magnitude(), magnitude)))
 }
 
 // touchesSquared reports whether a point at the squared distance from the segment lies on the
@@ -530,7 +530,7 @@ func (c Capsule[T]) containsSquared(distanceSquared, magnitude float64) bool {
 func (c Capsule[T]) touchesSquared(distanceSquared, magnitude float64) bool {
 	magnitude = max(c.magnitude(), magnitude)
 
-	return equalSquared(distanceSquared, float64(c.Radius), max(epsilonAt[T](magnitude), epsilonAt[float64](magnitude)))
+	return equalSquared(distanceSquared, float64(c.Radius), max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude)))
 }
 
 // Equal reports whether the capsules have equal segment and radius. The ends are compared in place,

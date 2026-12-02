@@ -49,7 +49,7 @@ func (p Point[T]) XY() (T, T) {
 	return p.X, p.Y
 }
 
-// magnitude returns the larger absolute coordinate, the magnitude epsilonAt widens the tolerance
+// magnitude returns the larger absolute coordinate, the magnitude EpsilonAt widens the tolerance
 // by. An infinite coordinate gives NaN, so a point at infinity lies on no boundary rather than
 // within an infinite tolerance of every one.
 func (p Point[T]) magnitude() float64 {
@@ -207,7 +207,7 @@ func (p Point[T]) OctileDistanceTo(point Point[T]) float64 {
 // Between reports whether the point lies in the axis-aligned box from a to b. The corners are not
 // reordered, so a box with a greater than b on either axis contains nothing.
 func (p Point[T]) Between(a, b Point[T]) bool {
-	epsilon := epsilonAt[T](max(p.magnitude(), a.magnitude(), b.magnitude()))
+	epsilon := EpsilonAt[T](max(p.magnitude(), a.magnitude(), b.magnitude()))
 
 	return LessOrEqualDelta(a.X, p.X, epsilon) && LessOrEqualDelta(p.X, b.X, epsilon) &&
 		LessOrEqualDelta(a.Y, p.Y, epsilon) && LessOrEqualDelta(p.Y, b.Y, epsilon)
@@ -221,7 +221,7 @@ func (p Point[T]) deltas(point Point[T]) (float64, float64) {
 // coincides reports whether the points lie within the tolerance of each other on the squared
 // distance, as a point on a boundary is judged, where Equal compares each coordinate on its own.
 func (p Point[T]) coincides(point Point[T]) bool {
-	return lessOrEqualSquared(p.Float().DistanceSquaredTo(point.Float()), 0, epsilonAt[T](max(p.magnitude(), point.magnitude())))
+	return lessOrEqualSquared(p.Float().DistanceSquaredTo(point.Float()), 0, EpsilonAt[T](max(p.magnitude(), point.magnitude())))
 }
 
 // Equal reports whether the points have equal coordinates.
@@ -350,7 +350,7 @@ func supportOf[T Number](vertices []Point[T], direction Vector[float64]) Point[f
 // overlaps reports whether the boxes from a1 to b1 and from a2 to b2 share a point, within the
 // tolerance, each a being the lesser corner on both axes.
 func overlaps[T Number](a1, b1, a2, b2 Point[T]) bool {
-	epsilon := epsilonAt[T](max(a1.magnitude(), b1.magnitude(), a2.magnitude(), b2.magnitude()))
+	epsilon := EpsilonAt[T](max(a1.magnitude(), b1.magnitude(), a2.magnitude(), b2.magnitude()))
 
 	return LessOrEqualDelta(a1.X, b2.X, epsilon) && LessOrEqualDelta(a2.X, b1.X, epsilon) &&
 		LessOrEqualDelta(a1.Y, b2.Y, epsilon) && LessOrEqualDelta(a2.Y, b1.Y, epsilon)

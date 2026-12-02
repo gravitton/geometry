@@ -836,7 +836,7 @@ func (r Rectangle[T]) parallel(rectangle Rectangle[T]) bool {
 	magnitude := max(r.Center.magnitude(), rectangle.Center.magnitude()) + reach
 	turn := AngleDistance(r.Angle, rectangle.Angle)
 
-	return min(turn, math.Abs(Pi/2-turn), Pi-turn)*reach <= max(epsilonAt[T](magnitude), epsilonAt[float64](magnitude))
+	return min(turn, math.Abs(Pi/2-turn), Pi-turn)*reach <= max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
 // Equal reports whether the rectangles have equal center, size and angle, the angles compared with

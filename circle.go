@@ -658,7 +658,7 @@ func (c Circle[T]) touchesSquared(distanceSquared, magnitude float64) bool {
 // epsilonWith returns the tolerance of a comparison between the circle and geometry of the given
 // magnitude, so both sides of a pair read the same one.
 func (c Circle[T]) epsilonWith(magnitude float64) float64 {
-	return epsilonAt[T](max(c.magnitude(), magnitude))
+	return EpsilonAt[T](max(c.magnitude(), magnitude))
 }
 
 // tangent returns how far along the line of centers the boundaries of two tangent circles meet,

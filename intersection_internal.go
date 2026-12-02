@@ -234,7 +234,7 @@ func (c *bezierCast) step(piece CubicBezier[float64], from, to float64, depth in
 		return
 	}
 
-	if depth == 0 || piece.isFlatWithin(epsilonAt[float64](box.magnitude())) {
+	if depth == 0 || piece.isFlatWithin(EpsilonAt[float64](box.magnitude())) {
 		chord := Segment[float64]{piece.Start, piece.End}
 		if point, ok := c.segment.IntersectionSegment(chord); ok {
 			t := from + float64((to-from)*Clamp(chord.fraction(point), 0, 1))

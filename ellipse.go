@@ -169,7 +169,7 @@ func (e Ellipse[T]) minMax() (Point[T], Point[T]) {
 	a, b := center.Add(extent.Negate()), center.Add(extent)
 
 	epsilon := 0.0
-	if isInt[T]() {
+	if IsInteger[T]() {
 		epsilon = e.epsilon(0)
 	}
 
@@ -556,10 +556,10 @@ func (e Ellipse[T]) touches(point Point[T], magnitude float64) bool {
 func (e Ellipse[T]) epsilon(magnitude float64) float64 {
 	magnitude = max(e.Center.magnitude(), magnitude)
 	if e.IsAligned() {
-		return epsilonAt[T](magnitude)
+		return EpsilonAt[T](magnitude)
 	}
 
-	return max(epsilonAt[T](magnitude), epsilonAt[float64](magnitude))
+	return max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
 // normal returns the perpendicular of the boundary at the point, the gradient of the quadratic

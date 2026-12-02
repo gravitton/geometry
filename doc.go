@@ -42,12 +42,12 @@
 //
 // Every Contains and Intersects test is closed and tolerant: a point within the tolerance of a
 // boundary is on it, so a float rectangle contains the corners it was built from. The tolerance
-// is [Epsilon] of T near the origin, widens to a few ulps of T far from it, and is zero for an
-// integer T. Related methods decide by the same comparison, so DistanceTo is zero exactly where
-// Contains holds, a pair gives the same answer from either side, and Intersection<Kind> gives
-// points exactly where Intersects<Kind> holds, except where no boundary is crossed: a shape
-// entirely inside another, and parallel or coincident segments. An empty polygon contains,
-// intersects and is contained by nothing. [Vector.Less] is strict.
+// is [Epsilon] of T near the origin, widens to a few ulps of T far from it, as [EpsilonAt] gives
+// it, and is zero for an integer T. Related methods decide by the same comparison, so DistanceTo
+// is zero exactly where Contains holds, a pair gives the same answer from either side, and
+// Intersection<Kind> gives points exactly where Intersects<Kind> holds, except where no boundary
+// is crossed: a shape entirely inside another, and parallel or coincident segments. An empty
+// polygon contains, intersects and is contained by nothing. [Vector.Less] is strict.
 //
 // Equal compares an integer T exactly and a float T within [Epsilon]; [EqualRelative] scales the
 // tolerance with the values and [EqualAngle] compares modulo a full turn.

@@ -23,7 +23,7 @@ type Testing interface {
 func AssertNumber[T geom.Number](t Testing, actual, expected T, messages ...string) bool {
 	t.Helper()
 
-	if geom.Epsilon[T]() == 0 {
+	if geom.IsInteger[T]() {
 		return assert.Equal(t, actual, expected, messages...)
 	}
 

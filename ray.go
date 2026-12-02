@@ -550,7 +550,7 @@ func (r Ray[T]) reach(a, b Point[T]) Segment[T] {
 	}
 
 	t := max(2*corner.Float().Subtract(r.Origin.Float()).Dot(direction)/direction.LengthSquared(), 0)
-	if isInt[T]() {
+	if IsInteger[T]() {
 		t = math.Ceil(t)
 	}
 
