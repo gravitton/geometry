@@ -2561,7 +2561,7 @@ func scaled(shape Shape[float64], factor float64) Shape[float64] {
 	case RegularPolygon[float64]:
 		return kind.Scale(factor)
 	case Box[float64]:
-		return kind.Inset(PadXY(kind.Width()*(1-factor)/2, kind.Height()*(1-factor)/2))
+		return kind.Scale(factor)
 	case Ellipse[float64]:
 		return kind.Scale(factor)
 	default:
