@@ -103,7 +103,7 @@
 // a platform-dependent value. Every other input returns a value, such as [DirectionNone] or an
 // empty polygon.
 //
-// # Reproducibility
+// # Determinism
 //
 // Every product is rounded before it is added, so no fused multiply-add changes the result and the
 // same inputs give the same bits on every architecture, angles and lengths included.

@@ -15,7 +15,7 @@
 [![Go Version][ico-go-version]][link-go]
 [![Software License][ico-license]][link-licence]
 
-Generic, immutable 2D geometry: shapes, paths, collisions and raycasts
+Generic, cross-platform deterministic 2D geometry: shapes, paths, collisions and raycasts
 
 <hr>
 
@@ -35,7 +35,7 @@ Generic, immutable 2D geometry: shapes, paths, collisions and raycasts
 
 - **Generic** – every type works with any integer or float type, named types included.
 - **Immutable** – every method returns a new value.
-- **Reproducible** – the same bits on amd64 and arm64, trigonometry included.
+- **Deterministic** – the same bits on amd64 and arm64, trigonometry included.
 - **Shapes** – circle, capsule, sector, polygon, rectangle, regular polygon, box and ellipse.
 - **Paths** – segment, ray, line, polyline, arc and Bezier curves.
 - **Collisions** – intersections, containment, raycasts, nearest points, contacts and sweeps.
