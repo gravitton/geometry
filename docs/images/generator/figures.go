@@ -416,10 +416,10 @@ func casts(t theme) []*panel {
 }
 
 func tunnelling(t theme) []*panel {
-	p := paperOf(t, "Sweep(bullet, flight, wall)", geom.Bx(geom.Pt(0.0, 0.0), geom.Pt(55.0, 10.0)), 16)
+	p := paper(t, "Sweep(bullet, flight, wall)", geom.Bx(geom.Pt(0.0, 0.0), geom.Pt(45.0, 10.0)))
 	wall := geom.Bx(geom.Pt(20.0, 0.0), geom.Pt(22.0, 10.0))
 	bullet := geom.Circ(geom.Pt(0.0, 5.0), 0.5)
-	flight := geom.Vec(50.0, 0.0)
+	flight := geom.Vec(40.0, 0.0)
 	end := bullet.Translate(flight)
 	p.note = fmt.Sprintf("IntersectsBox is %t at the start of the frame and %t at its end", bullet.IntersectsBox(wall), end.IntersectsBox(wall))
 

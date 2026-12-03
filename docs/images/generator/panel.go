@@ -14,24 +14,18 @@ const (
 
 type panel struct {
 	canvas
-	cell float64
 }
 
 func newPanel(t theme, caption string) *panel {
-	return &panel{canvas: newCanvas(t, caption), cell: unit}
+	return &panel{canvas: newCanvas(t, caption)}
 }
 
 func paper(t theme, caption string, area geom.Box[float64]) *panel {
-	return paperOf(t, caption, area, unit)
-}
-
-func paperOf(t theme, caption string, area geom.Box[float64], cell float64) *panel {
 	if !area.Min.IsZero() || math.Mod(area.Max.X, 5) != 0 || math.Mod(area.Max.Y, 5) != 0 {
 		panic(fmt.Sprintf("diagrams: paper %s is not a multiple of 5 from the origin", area))
 	}
 
 	p := newPanel(t, caption)
-	p.cell = cell
 	for x := area.Min.X; x <= area.Max.X; x++ {
 		p.line(geom.Pt(x, area.Min.Y), geom.Pt(x, area.Max.Y), style{stroke: t.edge, width: ruleWidth(x)})
 	}
@@ -109,7 +103,7 @@ func (p *panel) beam(part geom.Segment[float64], ok bool, color string, dashed b
 }
 
 func (p *panel) scaled(at point) point {
-	return at.Multiply(p.cell)
+	return at.Multiply(unit)
 }
 
 func (p *panel) scaledOf(points []point) []point {

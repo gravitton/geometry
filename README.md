@@ -417,12 +417,12 @@ end.
 ```go
 wall := geom.Bx(geom.Pt(20.0, 0.0), geom.Pt(22.0, 10.0))
 bullet := geom.Circ(geom.Pt(0.0, 5.0), 0.5)
-flight := geom.Vec(50.0, 0.0)
+flight := geom.Vec(40.0, 0.0)
 
 bullet.IntersectsBox(wall)                   // false
 bullet.Translate(flight).IntersectsBox(wall) // false
 
-hit, ok := geom.Sweep[float64](bullet, flight, wall) // Hit((20,5);⟨-1,0⟩;0.39), true
+hit, ok := geom.Sweep[float64](bullet, flight, wall) // Hit((20,5);⟨-1,0⟩;0.49), true
 bullet.Translate(flight.Multiply(hit.Fraction))      // Circ((19.5,5);0.5), stopped at the wall
 ```
 
