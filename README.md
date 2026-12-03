@@ -15,6 +15,8 @@
 [![Go Version][ico-go-version]][link-go]
 [![Software License][ico-license]][link-licence]
 
+[![Mentioned in Awesome Go][ico-awesome-go]][link-awesome-go]
+
 Generic, cross-platform deterministic 2D geometry: shapes, paths, collisions and raycasts
 
 <hr>
@@ -667,6 +669,7 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [ico-go-version]:           https://img.shields.io/github/go-mod/go-version/gravitton/geometry?style=flat-square&color=007d9c
 [ico-go-dev-reference]:     https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square
 [ico-coverage]:             https://img.shields.io/coverallsCoverage/github/gravitton/geometry?style=flat-square
+[ico-awesome-go]:           https://awesome.re/mentioned-badge-flat.svg
 
 [link-release]:             https://github.com/gravitton/geometry/releases
 [link-go]:                  https://go.dev/doc/devel/release
@@ -675,6 +678,7 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-workflow]:            https://github.com/gravitton/geometry/actions
 [link-go-dev-reference]:    https://pkg.go.dev/github.com/gravitton/geometry
 [link-coverage]:            https://coveralls.io/github/gravitton/geometry
+[link-awesome-go]:          https://github.com/avelino/awesome-go#game-development
 [link-post-libraries]:      https://gravitton.github.io/blog/posts/gravitton-libraries/
 [link-post-generics]:       https://gravitton.github.io/blog/posts/generic-numbers/
 [link-post-boundaries]:     https://gravitton.github.io/blog/posts/closed-boundaries/
