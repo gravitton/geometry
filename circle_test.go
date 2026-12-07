@@ -573,6 +573,17 @@ func TestCircle_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestCircle_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse well within", func(t *testing.T) {
+		assert.True(t, Circ(Pt(0.0, 0.0), 2.5).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching out", func(t *testing.T) {
+		assert.False(t, Circ(Pt(0.0, 0.0), 1.5).ContainsEllipse(ellipse))
+	})
+}
+
 func TestCircle_ContainsCapsule(t *testing.T) {
 	t.Run("touching the boundary from inside counts", func(t *testing.T) {
 		assert.True(t, Circ(Pt(0, 0), 10).ContainsCapsule(Cap(Pt(-5, 0), Pt(5, 0), 5)))
@@ -713,6 +724,25 @@ func TestCircle_IntersectsCircle(t *testing.T) {
 				assert.Equal(t, a.IntersectsCircle(b), b.IntersectsCircle(a), fmt.Sprintf("%s → %s: ", a, b))
 			}
 		}
+	})
+}
+
+func TestCircle_IntersectsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("touching the end of the long axis counts", func(t *testing.T) {
+		assert.True(t, Circ(Pt(5.0, 0.0), 1.0).IntersectsEllipse(ellipse))
+	})
+	t.Run("one within the other", func(t *testing.T) {
+		assert.True(t, Circ(Pt(0.0, 0.0), 1.0).IntersectsEllipse(ellipse))
+		assert.True(t, Circ(Pt(0.0, 0.0), 9.0).IntersectsEllipse(ellipse))
+	})
+	t.Run("apart", func(t *testing.T) {
+		assert.False(t, Circ(Pt(6.0, 0.0), 1.0).IntersectsEllipse(ellipse))
+	})
+	t.Run("int touches on the lattice", func(t *testing.T) {
+		assert.True(t, Circ(Pt(5, 0), 1).IntersectsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
+		assert.False(t, Circ(Pt(6, 0), 1).IntersectsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
 	})
 }
 
@@ -1529,6 +1559,10 @@ func TestCircle_CollideCircle(t *testing.T) {
 	})
 	testCollide(t, Circle[float64].CollideCircle, circleFixtures, circleFixtures)
 	testCollideExact(t, circleFixtures, circleFixtures)
+}
+
+func TestCircle_CollideEllipse(t *testing.T) {
+	testCollide(t, Circle[float64].CollideEllipse, circleFixtures, ellipseFixtures)
 }
 
 func TestCircle_CollideCapsule(t *testing.T) {

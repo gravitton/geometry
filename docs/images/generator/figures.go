@@ -42,14 +42,14 @@ func shapes(t theme) []*panel {
 		at    point
 	}{
 		{"Circle", geom.Circ(geom.Pt(4.5, 4.0), 3.0), geom.Pt(4.5, 7.0)},
-		{"Capsule", geom.Cap(geom.Pt(11.5, 5.5), geom.Pt(15.5, 2.5), 1.5), geom.Pt(13.5, 7.0)},
-		{"Sector", geom.Sect(geom.Pt(22.5, 6.5), 5.0, -3*math.Pi/4, math.Pi/2), geom.Pt(22.5, 7.0)},
-		{"Segment", geom.Seg(geom.Pt(28.5, 6.0), geom.Pt(34.5, 1.0)), geom.Pt(31.5, 7.0)},
-		{"Polygon", geom.Pol([]point{{X: 37.5, Y: 1}, {X: 43.5, Y: 1}, {X: 43.5, Y: 6}, {X: 40.5, Y: 3.5}, {X: 37.5, Y: 6}}), geom.Pt(40.5, 7.0)},
-		{"Rectangle", geom.Rect(geom.Pt(9.0, 11.0), geom.Sz(6.0, 3.0), 0.4), geom.Pt(9.0, 14.0)},
-		{"RegularPolygon", geom.RegularPolygonWithOrientation(geom.Pt(18.0, 11.0), geom.SzU(2.5), 6, geom.OrientationFlatTop), geom.Pt(18.0, 14.0)},
-		{"Box", geom.Bx(geom.Pt(24.0, 9.0), geom.Pt(30.0, 13.0)), geom.Pt(27.0, 14.0)},
-		{"Ellipse", geom.Ell(geom.Pt(36.0, 11.0), geom.Sz(3.5, 1.8), 0.5), geom.Pt(36.0, 14.0)},
+		{"Ellipse", geom.Ell(geom.Pt(13.5, 4.0), geom.Sz(3.5, 1.8), 0.5), geom.Pt(13.5, 7.0)},
+		{"Capsule", geom.Cap(geom.Pt(20.5, 5.5), geom.Pt(24.5, 2.5), 1.5), geom.Pt(22.5, 7.0)},
+		{"Sector", geom.Sect(geom.Pt(31.5, 6.5), 5.0, -3*math.Pi/4, math.Pi/2), geom.Pt(31.5, 7.0)},
+		{"Segment", geom.Seg(geom.Pt(37.5, 6.0), geom.Pt(43.5, 1.0)), geom.Pt(40.5, 7.0)},
+		{"Polygon", geom.Pol([]point{{X: 6, Y: 8}, {X: 12, Y: 8}, {X: 12, Y: 13}, {X: 9, Y: 10.5}, {X: 6, Y: 13}}), geom.Pt(9.0, 14.0)},
+		{"Rectangle", geom.Rect(geom.Pt(18.0, 11.0), geom.Sz(6.0, 3.0), 0.4), geom.Pt(18.0, 14.0)},
+		{"RegularPolygon", geom.RegularPolygonWithOrientation(geom.Pt(27.0, 11.0), geom.SzU(2.5), 6, geom.OrientationFlatTop), geom.Pt(27.0, 14.0)},
+		{"Box", geom.Bx(geom.Pt(33.0, 9.0), geom.Pt(39.0, 13.0)), geom.Pt(36.0, 14.0)},
 	}
 	for _, kind := range kinds {
 		p.fill(kind.shape, t.coolSoft, t.cool)

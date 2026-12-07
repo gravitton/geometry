@@ -48,9 +48,9 @@ type bounded[T Number] interface {
 	BoundingCircle() Circle[T]
 }
 
-// body is a shape with an area and its mass properties at unit density: Circle, Capsule, Sector,
-// Polygon, Rectangle, RegularPolygon, Box and Ellipse. Area is the mass, Centroid the center of
-// mass and Inertia the polar second moment of area about it.
+// body is a shape with an area and its mass properties at unit density: Circle, Ellipse, Capsule,
+// Sector, Polygon, Rectangle, RegularPolygon and Box. Area is the mass, Centroid the center of mass
+// and Inertia the polar second moment of area about it.
 type body[T Number] interface {
 	Shape[T]
 	Area() float64
@@ -58,41 +58,47 @@ type body[T Number] interface {
 	Inertia() float64
 }
 
-// intersector is a shape, a ray or a line with the Intersects method for each of the ten
-// kinds: Circle, Capsule, Sector, Segment, Ray, Line, Polygon, Rectangle, RegularPolygon and Box.
-// The interface of the same name in the package lists the eight over shapes, all Intersects reads;
-// the tests hold the rays and the lines too.
+// intersector is a shape, a ray, a line or a path with the Intersects method for each of the twelve
+// kinds: Circle, Ellipse, Capsule, Sector, Segment, Ray, Line, Polyline, Polygon, Rectangle,
+// RegularPolygon and Box. The interface of the same name in the package lists the nine over shapes,
+// all Intersects reads; the tests hold the rays, the lines and the paths too.
 type intersector[T Number] interface {
 	IntersectsCircle(circle Circle[T]) bool
+	IntersectsEllipse(ellipse Ellipse[T]) bool
 	IntersectsCapsule(capsule Capsule[T]) bool
 	IntersectsSector(sector Sector[T]) bool
 	IntersectsSegment(segment Segment[T]) bool
 	IntersectsRay(ray Ray[T]) bool
 	IntersectsLine(line Line[T]) bool
+	IntersectsPolyline(polyline Polyline[T]) bool
 	IntersectsPolygon(polygon Polygon[T]) bool
 	IntersectsRectangle(rectangle Rectangle[T]) bool
 	IntersectsRegularPolygon(polygon RegularPolygon[T]) bool
 	IntersectsBox(box Box[T]) bool
 }
 
-// container is a shape other shapes lie within, with the eight Contains<Kind> methods: Circle,
-// Capsule, Sector, Polygon, Rectangle, RegularPolygon and Box.
+// container is a shape other shapes lie within, with the Contains<Kind> method for each of the ten
+// kinds: Circle, Ellipse, Capsule, Sector, Segment, Polyline, Polygon, Rectangle, RegularPolygon
+// and Box, which every shape with an area has.
 type container[T Number] interface {
 	ContainsCircle(circle Circle[T]) bool
+	ContainsEllipse(ellipse Ellipse[T]) bool
 	ContainsCapsule(capsule Capsule[T]) bool
 	ContainsSector(sector Sector[T]) bool
 	ContainsSegment(segment Segment[T]) bool
+	ContainsPolyline(polyline Polyline[T]) bool
 	ContainsPolygon(polygon Polygon[T]) bool
 	ContainsRectangle(rectangle Rectangle[T]) bool
 	ContainsRegularPolygon(polygon RegularPolygon[T]) bool
 	ContainsBox(box Box[T]) bool
 }
 
-// collider is a shape with the Collide method for each of the eight kinds: Circle, Capsule,
+// collider is a shape with the Collide method for each of the nine kinds: Circle, Ellipse, Capsule,
 // Sector, Segment, Polygon, Rectangle, RegularPolygon and Box.
 type collider[T Number] interface {
 	Shape[T]
 	CollideCircle(circle Circle[T]) (Contact[T], bool)
+	CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool)
 	CollideCapsule(capsule Capsule[T]) (Contact[T], bool)
 	CollideSector(sector Sector[T]) (Contact[T], bool)
 	CollideSegment(segment Segment[T]) (Contact[T], bool)
@@ -106,6 +112,7 @@ type collider[T Number] interface {
 // nine over shapes of a Ray; a Line has none, having no start to cast from.
 type hitter[T Number] interface {
 	HitCircle(circle Circle[T]) (Hit[T], bool)
+	HitEllipse(ellipse Ellipse[T]) (Hit[T], bool)
 	HitCapsule(capsule Capsule[T]) (Hit[T], bool)
 	HitSector(sector Sector[T]) (Hit[T], bool)
 	HitArc(arc Arc[T]) (Hit[T], bool)
@@ -119,11 +126,11 @@ type hitter[T Number] interface {
 	HitRectangle(rectangle Rectangle[T]) (Hit[T], bool)
 	HitRegularPolygon(polygon RegularPolygon[T]) (Hit[T], bool)
 	HitBox(box Box[T]) (Hit[T], bool)
-	HitEllipse(ellipse Ellipse[T]) (Hit[T], bool)
 }
 
 var (
 	_ Shape[int]       = Circle[int]{}
+	_ Shape[int]       = Ellipse[int]{}
 	_ Shape[int]       = Capsule[int]{}
 	_ Shape[int]       = Sector[int]{}
 	_ Shape[int]       = Segment[int]{}
@@ -131,16 +138,16 @@ var (
 	_ Shape[int]       = Rectangle[int]{}
 	_ Shape[int]       = RegularPolygon[int]{}
 	_ Shape[int]       = Box[int]{}
-	_ Shape[int]       = Ellipse[int]{}
 	_ body[int]        = Circle[int]{}
+	_ body[int]        = Ellipse[int]{}
 	_ body[int]        = Capsule[int]{}
 	_ body[int]        = Sector[int]{}
 	_ body[int]        = Polygon[int]{}
 	_ body[int]        = Rectangle[int]{}
 	_ body[int]        = RegularPolygon[int]{}
 	_ body[int]        = Box[int]{}
-	_ body[int]        = Ellipse[int]{}
 	_ container[int]   = Circle[int]{}
+	_ container[int]   = Ellipse[int]{}
 	_ container[int]   = Capsule[int]{}
 	_ container[int]   = Sector[int]{}
 	_ container[int]   = Polygon[int]{}
@@ -148,16 +155,19 @@ var (
 	_ container[int]   = RegularPolygon[int]{}
 	_ container[int]   = Box[int]{}
 	_ intersector[int] = Circle[int]{}
+	_ intersector[int] = Ellipse[int]{}
 	_ intersector[int] = Capsule[int]{}
 	_ intersector[int] = Sector[int]{}
 	_ intersector[int] = Segment[int]{}
 	_ intersector[int] = Ray[int]{}
 	_ intersector[int] = Line[int]{}
+	_ intersector[int] = Polyline[int]{}
 	_ intersector[int] = Polygon[int]{}
 	_ intersector[int] = Rectangle[int]{}
 	_ intersector[int] = RegularPolygon[int]{}
 	_ intersector[int] = Box[int]{}
 	_ collider[int]    = Circle[int]{}
+	_ collider[int]    = Ellipse[int]{}
 	_ collider[int]    = Capsule[int]{}
 	_ collider[int]    = Sector[int]{}
 	_ collider[int]    = Segment[int]{}
@@ -315,6 +325,9 @@ func TestIntersector(t *testing.T) {
 	for _, c := range circleFixtures {
 		shapes = append(shapes, c)
 	}
+	for _, e := range ellipseFixtures {
+		shapes = append(shapes, e)
+	}
 	for _, c := range capsuleFixtures {
 		shapes = append(shapes, c)
 	}
@@ -330,11 +343,17 @@ func TestIntersector(t *testing.T) {
 	for _, l := range lineFixtures {
 		shapes = append(shapes, l)
 	}
+	for _, q := range polylineFixtures() {
+		shapes = append(shapes, q)
+	}
 	for _, p := range polygonFixtures() {
 		shapes = append(shapes, p)
 	}
 	for _, r := range rectFixtures {
 		shapes = append(shapes, r)
+	}
+	for _, rp := range regularPolygonFixtures {
+		shapes = append(shapes, rp)
 	}
 	for _, b := range boxFixtures {
 		shapes = append(shapes, b)
@@ -390,6 +409,9 @@ func TestContainer(t *testing.T) {
 	var containers []container[float64]
 	for _, c := range circleFixtures {
 		containers = append(containers, c)
+	}
+	for _, e := range ellipseFixtures {
+		containers = append(containers, e)
 	}
 	for _, c := range capsuleFixtures {
 		containers = append(containers, c)
@@ -864,10 +886,6 @@ func TestContains(t *testing.T) {
 			}
 
 			for _, b := range convexFixtures() {
-				if _, ok := b.(Ellipse[float64]); ok {
-					continue
-				}
-
 				message := fmt.Sprintf("%v → %v: ", a, b)
 				contains := Contains(a, b)
 
@@ -883,10 +901,6 @@ func TestContains(t *testing.T) {
 			}
 
 			for _, b := range convexFixtures() {
-				if _, ok := b.(Ellipse[float64]); ok {
-					continue
-				}
-
 				message := fmt.Sprintf("%v → %v: ", a, b)
 				contains := Contains(a, b)
 
@@ -1092,19 +1106,23 @@ func TestIntersects(t *testing.T) {
 	t.Run("convex shapes known by their support answer as the named methods do", func(t *testing.T) {
 		for _, a := range convexFixtures() {
 			for _, b := range convexFixtures() {
-				if _, ok := a.(Ellipse[float64]); ok {
-					continue
-				}
-				if _, ok := b.(Ellipse[float64]); ok {
-					continue
-				}
-
 				message := fmt.Sprintf("%v → %v: ", a, b)
 
 				assert.Equal(t, Intersects[float64](foreignShape[float64]{a}, foreignShape[float64]{b}), Intersects[float64](a, b), message)
 				assert.Equal(t, Intersects[float64](foreignShape[float64]{a}, b), Intersects[float64](a, b), message)
 			}
 		}
+	})
+	t.Run("a convex shape of another package meets every shape as its kind does, in either order", func(t *testing.T) {
+		for _, a := range shapeFixtures() {
+			for _, b := range convexFixtures() {
+				message := fmt.Sprintf("%v → %v: ", a, b)
+
+				assert.Equal(t, Intersects[float64](a, foreignShape[float64]{b}), Intersects[float64](a, b), message)
+				assert.Equal(t, Intersects[float64](foreignShape[float64]{b}, a), Intersects[float64](b, a), message)
+			}
+		}
+		assert.False(t, Intersects[float64](Polygon[float64]{}, foreignShape[float64]{Circ(Pt(0.0, 0.0), 1.0)}))
 	})
 	t.Run("an ellipse touching a shape intersects it, and not a tolerance apart", func(t *testing.T) {
 		ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
@@ -1217,10 +1235,6 @@ func TestIntersects(t *testing.T) {
 			second := Sect(sector.Center, sector.Radius, sector.Angle+sector.Sweep/2, sector.Sweep/2)
 
 			for _, shape := range shapeFixtures() {
-				if _, ok := shape.(Ellipse[float64]); ok && math.Abs(sector.Sweep) <= Pi {
-					continue
-				}
-
 				halves := Intersects[float64](first, shape) || Intersects[float64](second, shape)
 
 				assert.Equal(t, Intersects[float64](sector, shape), halves, fmt.Sprintf("%v → %v: ", sector, shape))
@@ -1527,6 +1541,16 @@ func TestCollide(t *testing.T) {
 				for point := range contact.Points.All() {
 					assert.True(t, b.Contains(point), message+point.String())
 				}
+			}
+		}
+	})
+	t.Run("a convex shape of another package second meets every shape where its kind does", func(t *testing.T) {
+		for _, a := range shapeFixtures() {
+			for _, b := range convexFixtures() {
+				_, ok := Collide[float64](a, foreignShape[float64]{b})
+				_, expected := Collide[float64](a, b)
+
+				assert.Equal(t, ok, expected, fmt.Sprintf("%v → %v: ", a, b))
 			}
 		}
 	})
@@ -2459,6 +2483,8 @@ func intersectsKind[T Number](a, b intersector[T]) bool {
 	switch kind := b.(type) {
 	case Circle[T]:
 		return a.IntersectsCircle(kind)
+	case Ellipse[T]:
+		return a.IntersectsEllipse(kind)
 	case Capsule[T]:
 		return a.IntersectsCapsule(kind)
 	case Sector[T]:
@@ -2469,6 +2495,8 @@ func intersectsKind[T Number](a, b intersector[T]) bool {
 		return a.IntersectsRay(kind)
 	case Line[T]:
 		return a.IntersectsLine(kind)
+	case Polyline[T]:
+		return a.IntersectsPolyline(kind)
 	case Polygon[T]:
 		return a.IntersectsPolygon(kind)
 	case Rectangle[T]:
@@ -2483,7 +2511,7 @@ func intersectsKind[T Number](a, b intersector[T]) bool {
 }
 
 // farIntersectors returns the fixtures of every kind with the Intersects methods, cast to float32
-// and moved by the offset: the far shapes but the ellipse, the rays and the lines.
+// and moved by the offset: the far shapes, the rays and the lines.
 func farIntersectors(offset Vector[float32]) []intersector[float32] {
 	var shapes []intersector[float32]
 	for _, shape := range farShapes(offset) {
@@ -2507,6 +2535,9 @@ func farShapes(offset Vector[float32]) []Shape[float32] {
 	for _, c := range circleFixtures {
 		shapes = append(shapes, c.Cast[float32]().Translate(offset))
 	}
+	for _, e := range ellipseFixtures {
+		shapes = append(shapes, e.Cast[float32]().Translate(offset))
+	}
 	for _, c := range capsuleFixtures {
 		shapes = append(shapes, c.Cast[float32]().Translate(offset))
 	}
@@ -2527,9 +2558,6 @@ func farShapes(offset Vector[float32]) []Shape[float32] {
 	}
 	for _, b := range boxFixtures {
 		shapes = append(shapes, b.Cast[float32]().Translate(offset))
-	}
-	for _, e := range ellipseFixtures {
-		shapes = append(shapes, e.Cast[float32]().Translate(offset))
 	}
 
 	return shapes
@@ -2561,6 +2589,9 @@ func convexFixtures() []Shape[float64] {
 	for _, c := range circleFixtures {
 		shapes = append(shapes, c)
 	}
+	for _, e := range ellipseFixtures {
+		shapes = append(shapes, e)
+	}
 	for _, c := range capsuleFixtures {
 		shapes = append(shapes, c)
 	}
@@ -2585,9 +2616,6 @@ func convexFixtures() []Shape[float64] {
 	}
 	for _, b := range boxFixtures {
 		shapes = append(shapes, b)
-	}
-	for _, e := range ellipseFixtures {
-		shapes = append(shapes, e)
 	}
 
 	return shapes
@@ -2636,6 +2664,8 @@ func translated(shape Shape[float64], vector Vector[float64]) Shape[float64] {
 	switch kind := shape.(type) {
 	case Circle[float64]:
 		return kind.Translate(vector)
+	case Ellipse[float64]:
+		return kind.Translate(vector)
 	case Capsule[float64]:
 		return kind.Translate(vector)
 	case Sector[float64]:
@@ -2649,8 +2679,6 @@ func translated(shape Shape[float64], vector Vector[float64]) Shape[float64] {
 	case RegularPolygon[float64]:
 		return kind.Translate(vector)
 	case Box[float64]:
-		return kind.Translate(vector)
-	case Ellipse[float64]:
 		return kind.Translate(vector)
 	default:
 		panic(fmt.Sprintf("translated: no method for %T", shape))
@@ -2663,6 +2691,8 @@ func scaled(shape Shape[float64], factor float64) Shape[float64] {
 	switch kind := shape.(type) {
 	case Circle[float64]:
 		return kind.Scale(factor)
+	case Ellipse[float64]:
+		return kind.Scale(factor)
 	case Capsule[float64]:
 		return kind.Scale(factor)
 	case Sector[float64]:
@@ -2676,8 +2706,6 @@ func scaled(shape Shape[float64], factor float64) Shape[float64] {
 	case RegularPolygon[float64]:
 		return kind.Scale(factor)
 	case Box[float64]:
-		return kind.Scale(factor)
-	case Ellipse[float64]:
 		return kind.Scale(factor)
 	default:
 		panic(fmt.Sprintf("scaled: no method for %T", shape))

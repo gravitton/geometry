@@ -1229,6 +1229,38 @@ func TestPolygon_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestPolygon_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse touching every side from within counts, in either winding", func(t *testing.T) {
+		square := []Point[float64]{Pt(-2.0, -1.0), Pt(2.0, -1.0), Pt(2.0, 1.0), Pt(-2.0, 1.0)}
+
+		assert.True(t, Pol(square).ContainsEllipse(ellipse))
+		assert.True(t, Pol(square).Reverse().ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching out", func(t *testing.T) {
+		assert.False(t, Pol([]Point[float64]{Pt(-2.0, -1.0), Pt(1.9, -1.0), Pt(1.9, 1.0), Pt(-2.0, 1.0)}).ContainsEllipse(ellipse))
+	})
+	t.Run("a repeated vertex bounds nothing", func(t *testing.T) {
+		assert.True(t, Pol([]Point[float64]{Pt(-3.0, -2.0), Pt(3.0, -2.0), Pt(3.0, -2.0), Pt(3.0, 2.0), Pt(-3.0, 2.0)}).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse in an arm of a polygon that is not convex", func(t *testing.T) {
+		corner := Pol(cornerVertices())
+
+		assert.True(t, corner.ContainsEllipse(Ell(Pt(1.0, 4.0), Sz(0.8, 1.5), 0)))
+		assert.False(t, corner.ContainsEllipse(Ell(Pt(3.0, 3.0), Sz(1.5, 1.5), 0)))
+	})
+	t.Run("an empty polygon holds nothing", func(t *testing.T) {
+		assert.False(t, Pol[float64](nil).ContainsEllipse(ellipse))
+	})
+	t.Run("int holds an ellipse touching every side", func(t *testing.T) {
+		square := Pol([]Point[int]{Pt(-4, -2), Pt(4, -2), Pt(4, 2), Pt(-4, 2)})
+
+		assert.True(t, square.ContainsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
+		assert.False(t, square.ContainsEllipse(Ell(Pt(1, 0), Sz(4, 2), 0)))
+	})
+}
+
 func TestPolygon_ContainsCapsule(t *testing.T) {
 	corner := Pol(cornerVertices())
 
@@ -1414,6 +1446,16 @@ func TestPolygon_IntersectsCircle(t *testing.T) {
 		for _, p := range polygonFixtures() {
 			for _, c := range circleFixtures {
 				assert.Equal(t, p.IntersectsCircle(c), c.IntersectsPolygon(p), fmt.Sprintf("%s → %s: ", p, c))
+			}
+		}
+	})
+}
+
+func TestPolygon_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsPolygon", func(t *testing.T) {
+		for _, p := range polygonFixtures() {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, p.IntersectsEllipse(e), e.IntersectsPolygon(p), fmt.Sprintf("%s → %s: ", p, e))
 			}
 		}
 	})
@@ -1661,6 +1703,10 @@ func TestPolygon_CollideCircle(t *testing.T) {
 		assertContactPoints(t, contact, Pt(0.5, 0.0))
 	})
 	testCollide(t, Polygon[float64].CollideCircle, polygonFixtures(), circleFixtures)
+}
+
+func TestPolygon_CollideEllipse(t *testing.T) {
+	testCollide(t, Polygon[float64].CollideEllipse, polygonFixtures(), ellipseFixtures)
 }
 
 func TestPolygon_CollideCapsule(t *testing.T) {

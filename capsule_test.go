@@ -407,6 +407,17 @@ func TestCapsule_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestCapsule_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse well within", func(t *testing.T) {
+		assert.True(t, Cap(Pt(-1.0, 0.0), Pt(1.0, 0.0), 1.5).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching out", func(t *testing.T) {
+		assert.False(t, Cap(Pt(-1.0, 0.0), Pt(1.0, 0.0), 0.9).ContainsEllipse(ellipse))
+	})
+}
+
 func TestCapsule_ContainsCapsule(t *testing.T) {
 	c := Cap(Pt(0, 0), Pt(10, 0), 5)
 
@@ -521,6 +532,16 @@ func TestCapsule_IntersectsCircle(t *testing.T) {
 		for _, c := range capsuleFixtures {
 			for _, circle := range circleFixtures {
 				assert.Equal(t, c.IntersectsCircle(circle), circle.IntersectsCapsule(c), fmt.Sprintf("%s → %s: ", c, circle))
+			}
+		}
+	})
+}
+
+func TestCapsule_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsCapsule", func(t *testing.T) {
+		for _, c := range capsuleFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, c.IntersectsEllipse(e), e.IntersectsCapsule(c), fmt.Sprintf("%s → %s: ", c, e))
 			}
 		}
 	})
@@ -816,6 +837,10 @@ func TestCapsule_CollideCircle(t *testing.T) {
 	})
 	testCollide(t, Capsule[float64].CollideCircle, capsuleFixtures, circleFixtures)
 	testCollideExact(t, capsuleFixtures, circleFixtures)
+}
+
+func TestCapsule_CollideEllipse(t *testing.T) {
+	testCollide(t, Capsule[float64].CollideEllipse, capsuleFixtures, ellipseFixtures)
 }
 
 func TestCapsule_CollideCapsule(t *testing.T) {

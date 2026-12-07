@@ -282,6 +282,11 @@ func (s Segment[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsSegment(s)
 }
 
+// IntersectsEllipse reports whether the segment and the ellipse share a point.
+func (s Segment[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsSegment(s)
+}
+
 // IntersectsCapsule reports whether the segment and the capsule share a point.
 func (s Segment[T]) IntersectsCapsule(capsule Capsule[T]) bool {
 	return capsule.IntersectsSegment(s)
@@ -408,15 +413,20 @@ func (s Segment[T]) IntersectsBox(box Box[T]) bool {
 	return false
 }
 
-// IntersectsEllipse reports whether the segment and the ellipse share a point.
-func (s Segment[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
-	return ellipse.Contains(s.Start) || !s.IntersectionEllipse(ellipse).IsEmpty()
-}
-
 // IntersectionCircle returns the points where the segment crosses the boundary of the circle, from
 // Start to End. A segment entirely inside gives none while IntersectsCircle holds.
 func (s Segment[T]) IntersectionCircle(circle Circle[T]) Pair[Point[T]] {
 	return circle.IntersectionSegment(s)
+}
+
+// IntersectionEllipse returns the points where the segment crosses the boundary of the ellipse,
+// from Start to End: two where it passes through, one where it is tangent or has one end inside,
+// and none where it misses. A segment entirely inside crosses no boundary, so it gives none while
+// IntersectsEllipse holds. An endpoint on the boundary is one of the points, so a segment and its
+// Reverse give the same points. An ellipse with a zero semi-axis is crossed as the segment its
+// other axis spans, and a segment running along it gives the ends of the shared stretch.
+func (s Segment[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
+	return ellipse.IntersectionSegment(s)
 }
 
 // IntersectionCapsule returns the points where the segment crosses the boundary of the capsule,
@@ -583,18 +593,6 @@ func (s Segment[T]) IntersectionBox(box Box[T]) Pair[Point[T]] {
 	return span.pair()
 }
 
-// IntersectionEllipse returns the points where the segment crosses the boundary of the ellipse,
-// from Start to End: two where it passes through, one where it is tangent or has one end inside,
-// and none where it misses. A segment entirely inside crosses no boundary, so it gives none while
-// IntersectsEllipse holds. An endpoint on the boundary is one of the points, so a segment and its
-// Reverse give the same points. An ellipse with a zero semi-axis is crossed as the segment its
-// other axis spans, and a segment running along it gives the ends of the shared stretch.
-func (s Segment[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
-	fractions, n := ellipse.fractions(s)
-
-	return s.pointsAt(fractions[:n]...)
-}
-
 // CollideCircle returns how the segment meets the circle, as Collide does, and false where they do
 // not intersect: Circle.CollideSegment the other way round, the points those of the circle facing
 // the segment.
@@ -602,6 +600,12 @@ func (s Segment[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideSegment(s)
 
 	return contact.reverseCircle(circle), ok
+}
+
+// CollideEllipse returns how the segment meets the ellipse, as Collide does, and false where they
+// do not intersect.
+func (s Segment[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](s, ellipse, s.IntersectsEllipse(ellipse))
 }
 
 // CollideCapsule returns how the segment meets the capsule, as Collide does, and false where they
@@ -652,6 +656,14 @@ func (s Segment[T]) ClipCircle(circle Circle[T]) (Segment[T], bool) {
 	crossings := circle.IntersectionSegment(s)
 
 	return s.clipConvex(crossings.Items[:crossings.Count], circle.Contains(s.Start), circle.Contains(s.End))
+}
+
+// ClipEllipse returns the part of the segment in the ellipse, and false where they share no point.
+// A segment touching the ellipse is clipped to that one point.
+func (s Segment[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
+	crossings := s.IntersectionEllipse(ellipse)
+
+	return s.clipConvex(crossings.Items[:crossings.Count], ellipse.Contains(s.Start), ellipse.Contains(s.End))
 }
 
 // ClipCapsule returns the part of the segment in the capsule, and false where they share no point.
@@ -791,14 +803,6 @@ func (s Segment[T]) ClipBox(box Box[T]) (Segment[T], bool) {
 	return s.clipConvex(span.crossings(), box.Contains(s.Start), box.Contains(s.End))
 }
 
-// ClipEllipse returns the part of the segment in the ellipse, and false where they share no point.
-// A segment touching the ellipse is clipped to that one point.
-func (s Segment[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
-	crossings := s.IntersectionEllipse(ellipse)
-
-	return s.clipConvex(crossings.Items[:crossings.Count], ellipse.Contains(s.Start), ellipse.Contains(s.End))
-}
-
 // HitCircle returns where the segment first reaches the circle from outside, and false where it
 // does not or Start lies in it. The normal points from the center, and back along the segment for a
 // circle of zero radius.
@@ -820,6 +824,35 @@ func (s Segment[T]) HitCircle(circle Circle[T]) (Hit[T], bool) {
 		}
 
 		return s.hitAt(point.Cast[T](), normal), true
+	}
+
+	return Hit[T]{}, false
+}
+
+// HitEllipse returns where the segment first reaches the ellipse from outside, and false where it
+// does not or Start lies in it: the first of the crossings IntersectionEllipse gives, with the
+// perpendicular of the boundary as the normal. An ellipse with a zero semi-axis is hit as the
+// segment its other axis spans.
+func (s Segment[T]) HitEllipse(ellipse Ellipse[T]) (Hit[T], bool) {
+	if w, h := ellipse.Radius.Float().XY(); w == 0 || h == 0 {
+		axis := Vector[float64]{w, h}
+
+		return s.HitSegment(Segment[T]{ellipse.worldPoint(axis.Negate()), ellipse.worldPoint(axis)})
+	}
+
+	if ellipse.Contains(s.Start) {
+		return Hit[T]{}, false
+	}
+
+	fractions, n := ellipse.fractions(s)
+	for _, t := range fractions[:n] {
+		if !s.containsAt(t) {
+			continue
+		}
+
+		point := s.Float().PointAt(Clamp(t, 0, 1))
+
+		return s.hitAt(point.Cast[T](), ellipse.normal(point)), true
 	}
 
 	return Hit[T]{}, false
@@ -1045,35 +1078,6 @@ func (s Segment[T]) HitBox(box Box[T]) (Hit[T], bool) {
 	}
 
 	return span.hit()
-}
-
-// HitEllipse returns where the segment first reaches the ellipse from outside, and false where it
-// does not or Start lies in it: the first of the crossings IntersectionEllipse gives, with the
-// perpendicular of the boundary as the normal. An ellipse with a zero semi-axis is hit as the
-// segment its other axis spans.
-func (s Segment[T]) HitEllipse(ellipse Ellipse[T]) (Hit[T], bool) {
-	if w, h := ellipse.Radius.Float().XY(); w == 0 || h == 0 {
-		axis := Vector[float64]{w, h}
-
-		return s.HitSegment(Segment[T]{ellipse.worldPoint(axis.Negate()), ellipse.worldPoint(axis)})
-	}
-
-	if ellipse.Contains(s.Start) {
-		return Hit[T]{}, false
-	}
-
-	fractions, n := ellipse.fractions(s)
-	for _, t := range fractions[:n] {
-		if !s.containsAt(t) {
-			continue
-		}
-
-		point := s.Float().PointAt(Clamp(t, 0, 1))
-
-		return s.hitAt(point.Cast[T](), ellipse.normal(point)), true
-	}
-
-	return Hit[T]{}, false
 }
 
 // distanceSquaredTo returns the squared distance to the point with no tolerance. Beside the segment

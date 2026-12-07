@@ -733,6 +733,24 @@ func TestBox_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestBox_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse touching every side from within counts", func(t *testing.T) {
+		assert.True(t, Bx(Pt(-2.0, -1.0), Pt(2.0, 1.0)).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching out", func(t *testing.T) {
+		assert.False(t, Bx(Pt(-2.0, -1.0), Pt(1.9, 1.0)).ContainsEllipse(ellipse))
+	})
+	t.Run("a turned ellipse by its extent", func(t *testing.T) {
+		assert.True(t, Bx(Pt(-2.0, -2.0), Pt(2.0, 2.0)).ContainsEllipse(ellipse.Rotate(Pi/4)))
+	})
+	t.Run("int holds an ellipse touching every side", func(t *testing.T) {
+		assert.True(t, Bx(Pt(-4, -2), Pt(4, 2)).ContainsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
+		assert.False(t, Bx(Pt(-4, -2), Pt(3, 2)).ContainsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
+	})
+}
+
 func TestBox_ContainsCapsule(t *testing.T) {
 	box := BoxFromMinMax(Pt(0, 0), Pt(10, 6))
 
@@ -847,6 +865,16 @@ func TestBox_IntersectsCircle(t *testing.T) {
 		for _, b := range boxFixtures {
 			for _, c := range circleFixtures {
 				assert.Equal(t, b.IntersectsCircle(c), c.IntersectsBox(b), fmt.Sprintf("%s → %s: ", b, c))
+			}
+		}
+	})
+}
+
+func TestBox_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsBox", func(t *testing.T) {
+		for _, b := range boxFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, b.IntersectsEllipse(e), e.IntersectsBox(b), fmt.Sprintf("%s → %s: ", b, e))
 			}
 		}
 	})
@@ -1015,6 +1043,10 @@ func TestBox_CollideCircle(t *testing.T) {
 	})
 	testCollide(t, Box[float64].CollideCircle, boxFixtures, circleFixtures)
 	testCollideExact(t, boxFixtures, circleFixtures)
+}
+
+func TestBox_CollideEllipse(t *testing.T) {
+	testCollide(t, Box[float64].CollideEllipse, boxFixtures, ellipseFixtures)
 }
 
 func TestBox_CollideCapsule(t *testing.T) {

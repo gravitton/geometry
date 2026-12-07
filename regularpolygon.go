@@ -404,6 +404,23 @@ func (rp RegularPolygon[T]) ContainsCircle(circle Circle[T]) bool {
 	return rp.walk(circle.Center).clears(circle)
 }
 
+// ContainsEllipse reports whether the ellipse lies entirely in the polygon. A polygon of a zero
+// semi-axis, or an integer one its rounding dented, holds it to within the tolerance: an ellipse
+// touching it from inside may answer either way.
+func (rp RegularPolygon[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	if rp.Radius.Width == 0 || rp.Radius.Height == 0 || IsInteger[T]() && !rp.isConvex() {
+		return contain[T](rp, ellipse)
+	}
+
+	for edge := range rp.Edges() {
+		if !ellipse.withinEdge(edge, 1) {
+			return false
+		}
+	}
+
+	return !rp.IsEmpty()
+}
+
 // ContainsCapsule reports whether the capsule lies entirely in the polygon.
 func (rp RegularPolygon[T]) ContainsCapsule(capsule Capsule[T]) bool {
 	return rp.ContainsCircle(Circle[T]{capsule.Segment.Start, capsule.Radius}) && rp.ContainsCircle(Circle[T]{capsule.Segment.End, capsule.Radius})
@@ -495,6 +512,11 @@ func (rp RegularPolygon[T]) ContainsBox(box Box[T]) bool {
 // IntersectsCircle reports whether the polygon and the circle share a point.
 func (rp RegularPolygon[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsRegularPolygon(rp)
+}
+
+// IntersectsEllipse reports whether the polygon and the ellipse share a point.
+func (rp RegularPolygon[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsRegularPolygon(rp)
 }
 
 // IntersectsCapsule reports whether the polygon and the capsule share a point.
@@ -631,6 +653,12 @@ func (rp RegularPolygon[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	return collide[T](rp, circle, rp.IntersectsCircle(circle))
 }
 
+// CollideEllipse returns how the polygon meets the ellipse, as Collide does, and false where they
+// do not intersect.
+func (rp RegularPolygon[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](rp, ellipse, rp.IntersectsEllipse(ellipse))
+}
+
 // CollideCapsule returns how the regular polygon meets the capsule, as Collide does, and false
 // where they do not intersect.
 func (rp RegularPolygon[T]) CollideCapsule(capsule Capsule[T]) (Contact[T], bool) {
@@ -741,6 +769,12 @@ func (rp RegularPolygon[T]) Circle() Circle[T] {
 	return rp.Ellipse().Circle()
 }
 
+// Ellipse returns the ellipse the vertices lie on, of the same center, semi-axes and angle, even
+// for an empty polygon.
+func (rp RegularPolygon[T]) Ellipse() Ellipse[T] {
+	return Ellipse[T]{rp.Center, rp.Radius, rp.Angle}
+}
+
 // Polygon returns the regular polygon as a polygon of its Vertices, the zero Polygon for an empty
 // one.
 func (rp RegularPolygon[T]) Polygon() Polygon[T] {
@@ -754,12 +788,6 @@ func (rp RegularPolygon[T]) Polygon() Polygon[T] {
 	}
 
 	return Polygon[T]{vertices}
-}
-
-// Ellipse returns the ellipse the vertices lie on, of the same center, semi-axes and angle, even
-// for an empty polygon.
-func (rp RegularPolygon[T]) Ellipse() Ellipse[T] {
-	return Ellipse[T]{rp.Center, rp.Radius, rp.Angle}
 }
 
 // Matrix returns the Matrix of the Ellipse the vertices lie on, which Phase does not turn.

@@ -684,6 +684,16 @@ func TestSegment_IntersectsCircle(t *testing.T) {
 	})
 }
 
+func TestSegment_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsSegment", func(t *testing.T) {
+		for _, s := range segmentFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, s.IntersectsEllipse(e), e.IntersectsSegment(s), fmt.Sprintf("%s → %s: ", s, e))
+			}
+		}
+	})
+}
+
 func TestSegment_IntersectsCapsule(t *testing.T) {
 	t.Run("mirrors Capsule.IntersectsSegment", func(t *testing.T) {
 		for _, shape := range segmentFixtures {
@@ -977,100 +987,21 @@ func TestSegment_IntersectsBox(t *testing.T) {
 	})
 }
 
-func TestSegment_IntersectsEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through, ending inside or inside", func(t *testing.T) {
-		for _, s := range []Segment[float64]{Seg(Pt(-8.0, 0.0), Pt(8.0, 0.0)), Seg(Pt(-8.0, 1.0), Pt(0.0, 1.0)), Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5))} {
-			assert.True(t, s.IntersectsEllipse(ellipse), s.String())
-		}
-	})
-	t.Run("apart or short of the ellipse", func(t *testing.T) {
-		for _, s := range []Segment[float64]{Seg(Pt(-8.0, 3.0), Pt(8.0, 3.0)), Seg(Pt(-8.0, 0.0), Pt(-5.0, 0.0)), Seg(Pt(4.0, 2.0), Pt(6.0, 0.0))} {
-			assert.False(t, s.IntersectsEllipse(ellipse), s.String())
-		}
-	})
-	t.Run("a tangent touches, within the tolerance and not past it", func(t *testing.T) {
-		assert.True(t, Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).IntersectsEllipse(ellipse))
-		assert.True(t, Seg(Pt(-5.0, 2.0+1e-12), Pt(5.0, 2.0+1e-12)).IntersectsEllipse(ellipse))
-		assert.False(t, Seg(Pt(-5.0, 2.0+1e-4), Pt(5.0, 2.0+1e-4)).IntersectsEllipse(ellipse))
-	})
-	t.Run("a degenerate ellipse is the segment of its other axis", func(t *testing.T) {
-		flat := Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0)
-
-		assert.True(t, Seg(Pt(0.0, -3.0), Pt(0.0, 3.0)).IntersectsEllipse(flat))
-		assert.True(t, Seg(Pt(-6.0, 0.0), Pt(6.0, 0.0)).IntersectsEllipse(flat))
-		assert.True(t, Seg(Pt(4.0+1e-12, -3.0), Pt(4.0+1e-12, 3.0)).IntersectsEllipse(flat))
-		assert.False(t, Seg(Pt(5.0, -3.0), Pt(5.0, 3.0)).IntersectsEllipse(flat))
-		assert.True(t, Seg(Pt(0.0, 0.0), Pt(2.0, 2.0)).IntersectsEllipse(Ell(Pt(1.0, 1.0), Sz(0.0, 0.0), 0)))
-	})
-	t.Run("int touches on the lattice", func(t *testing.T) {
-		assert.True(t, Seg(Pt(-10, 2), Pt(10, 2)).IntersectsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
-		assert.False(t, Seg(Pt(-10, 3), Pt(10, 3)).IntersectsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
-	})
-	t.Run("int touches on every exact tangent", func(t *testing.T) {
-		for w := 1; w <= 20; w++ {
-			for h := 1; h <= 20; h++ {
-				for m := -10; m <= 10; m++ {
-					c := int(math.Sqrt(float64(w*w*m*m + h*h)))
-					if c*c != w*w*m*m+h*h {
-						continue
-					}
-
-					s, e := Seg(Pt(-2*w, -2*w*m+c), Pt(2*w, 2*w*m+c)), Ell(Pt(0, 0), Sz(w, h), 0)
-					assert.True(t, s.IntersectsEllipse(e), fmt.Sprintf("%s → %s: ", s, e))
-				}
-			}
-		}
-	})
-	t.Run("int touches the tip of a flat ellipse", func(t *testing.T) {
-		assert.True(t, Seg(Pt(6, -3), Pt(-3, 6)).IntersectsEllipse(Ell(Pt(0, 0), Sz(3, 0), 0)))
-		assert.True(t, Seg(Pt(-8, -1), Pt(3, 10)).IntersectsEllipse(Ell(Pt(-4, 0), Sz(3, 0), 0)))
-	})
-	t.Run("int turned by a quarter turn matches the transposed ellipse", func(t *testing.T) {
-		for _, s := range segmentFixtures {
-			s := s.Int()
-			for _, e := range ellipseFixtures {
-				e := e.Int()
-				transposed := Ell(e.Center, Sz(e.Radius.Height, e.Radius.Width), 0)
-
-				assert.Equal(t, s.IntersectsEllipse(Ell(e.Center, e.Radius, Pi/2)), s.IntersectsEllipse(transposed), fmt.Sprintf("%s → %s: ", s, e))
-				assert.Equal(t, s.IntersectsEllipse(Ell(e.Center, e.Radius, Pi)), s.IntersectsEllipse(Ell(e.Center, e.Radius, 0)), fmt.Sprintf("%s → %s: ", s, e))
-			}
-		}
-		assert.True(t, Seg(Pt(4, 6), Pt(4, -4)).IntersectsEllipse(Ell(Pt(1, -2), Sz(3, 3), Pi)))
-		assert.True(t, Seg(Pt(9, 3), Pt(-4, 3)).IntersectsEllipse(Ell(Pt(-3, -1), Sz(4, 1), Pi/2)))
-	})
-	t.Run("a NaN coordinate intersects nothing", func(t *testing.T) {
-		assert.False(t, Seg(Pt(math.NaN(), 0.0), Pt(8.0, 0.0)).IntersectsEllipse(ellipse))
-	})
-	t.Run("matches IntersectsCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, s := range segmentFixtures {
-			for _, c := range circleFixtures {
-				assert.Equal(t, s.IntersectsEllipse(c.Ellipse()), s.IntersectsCircle(c), fmt.Sprintf("%s → %s: ", s, c))
-			}
-		}
-	})
-	t.Run("holds wherever a point along the segment lies in the ellipse, either way round", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, s := range ellipseCasts() {
-				message := fmt.Sprintf("%s → %s: ", s, e)
-				intersects := s.IntersectsEllipse(e)
-
-				assert.Equal(t, s.Reverse().IntersectsEllipse(e), intersects, message)
-				for i := range 33 {
-					assert.True(t, !e.Contains(s.PointAt(float64(i)/32)) || intersects, message)
-				}
-			}
-		}
-	})
-}
-
 func TestSegment_IntersectionCircle(t *testing.T) {
 	t.Run("matches Circle.IntersectionSegment", func(t *testing.T) {
 		for _, s := range segmentFixtures {
 			for _, c := range circleFixtures {
 				geomtest.AssertVertices(t, s.IntersectionCircle(c).AppendTo(nil), c.IntersectionSegment(s).AppendTo(nil), fmt.Sprintf("%s → %s: ", s, c))
+			}
+		}
+	})
+}
+
+func TestSegment_IntersectionEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectionSegment", func(t *testing.T) {
+		for _, s := range segmentFixtures {
+			for _, e := range ellipseFixtures {
+				geomtest.AssertVertices(t, s.IntersectionEllipse(e).AppendTo(nil), e.IntersectionSegment(s).AppendTo(nil), fmt.Sprintf("%s → %s: ", s, e))
 			}
 		}
 	})
@@ -1918,91 +1849,6 @@ func TestSegment_IntersectionBox(t *testing.T) {
 	})
 }
 
-func TestSegment_IntersectionEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives both crossings from Start to End", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(-8.0, 0.0), Pt(8.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(-4.0, 0.0), Pt(4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(8.0, 1.6), Pt(-8.0, 1.6)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(2.4, 1.6), Pt(-2.4, 1.6)})
-	})
-	t.Run("a turned ellipse turns its crossings with it", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(-5.0, 2.0), Pt(7.0, 2.0)).IntersectionEllipse(Ell(Pt(1.0, 2.0), Sz(4.0, 2.0), Pi/2)).AppendTo(nil), []Point[float64]{Pt(-1.0, 2.0), Pt(3.0, 2.0)})
-	})
-	t.Run("an end inside gives the one crossing, and inside none", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(-8.0, 0.0), Pt(0.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(-4.0, 0.0)})
-		assert.True(t, Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5)).IntersectionEllipse(ellipse).IsEmpty())
-	})
-	t.Run("an endpoint on the boundary is one of the points", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(4.0, 0.0), Pt(9.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(0.0, 0.0), Pt(4.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(4.0, 0.0), Pt(-4.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0), Pt(-4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(-2.0, 0.0), Pt(-4.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(-4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(-8.0, 0.0), Pt(-4.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(-4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(4.0, 0.0), Pt(8.0, 0.0)).Reverse().IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0)})
-	})
-	t.Run("a tangent is the point of contact, placed within the tolerance of the boundary", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(0.0, 2.0)})
-		geomtest.AssertVertices(t, Seg(Pt(-5.0, 2.0+1e-12), Pt(5.0, 2.0+1e-12)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(0.0, 2.0)})
-
-		turned := Ell(Pt(0.0, 0.0), Sz(4.0, 1.0), Pi/4)
-		touch := turned.Support(Vec(-1.0, 1.0))
-		for _, offset := range []float64{0, 1e-12} {
-			edge := Pt(touch.X-offset, touch.Y+offset)
-			points := Seg(edge.Add(Vec(-3.0, -3.0)), edge.Add(Vec(3.0, 3.0))).IntersectionEllipse(turned)
-
-			assert.Equal(t, points.Count, 1)
-			assert.True(t, turned.Contains(points.Items[0]), points.Items[0].String())
-		}
-	})
-	t.Run("apart or of no length crosses nothing", func(t *testing.T) {
-		assert.True(t, Seg(Pt(-8.0, 3.0), Pt(8.0, 3.0)).IntersectionEllipse(ellipse).IsEmpty())
-		assert.True(t, Seg(Pt(-8.0, 0.0), Pt(-8.0, 0.0)).IntersectionEllipse(ellipse).IsEmpty())
-		geomtest.AssertVertices(t, Seg(Pt(4.0, 0.0), Pt(4.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0)})
-	})
-	t.Run("a degenerate ellipse is crossed as the segment of its other axis", func(t *testing.T) {
-		flat := Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0)
-
-		geomtest.AssertVertices(t, Seg(Pt(0.0, -3.0), Pt(0.0, 3.0)).IntersectionEllipse(flat).AppendTo(nil), []Point[float64]{Pt(0.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(-6.0, 0.0), Pt(6.0, 0.0)).IntersectionEllipse(flat).AppendTo(nil), []Point[float64]{Pt(-4.0, 0.0), Pt(4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(4.0+1e-12, -3.0), Pt(4.0+1e-12, 3.0)).IntersectionEllipse(flat).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0)})
-		geomtest.AssertVertices(t, Seg(Pt(2.0, -2.0), Pt(-2.0, -6.0)).IntersectionEllipse(Ell(Pt(0.0, -4.0), Sz(2.0, 0.0), Pi/4)).AppendTo(nil), []Point[float64]{Pt(math.Sqrt2, -4+math.Sqrt2), Pt(-math.Sqrt2, -4-math.Sqrt2)})
-		geomtest.AssertVertices(t, Seg(Pt(0.0, 0.0), Pt(2.0, 2.0)).IntersectionEllipse(Ell(Pt(1.0, 1.0), Sz(0.0, 0.0), 0)).AppendTo(nil), []Point[float64]{Pt(1.0, 1.0)})
-		geomtest.AssertVertices(t, Seg(Pt(-1.0, 1.0), Pt(3.0, 1.0)).IntersectionEllipse(Ell(Pt(1.0, 1.0), Sz(0.0, 0.0), 0)).AppendTo(nil), []Point[float64]{Pt(1.0, 1.0)})
-	})
-	t.Run("a NaN coordinate crosses nothing", func(t *testing.T) {
-		assert.True(t, Seg(Pt(math.NaN(), 0.0), Pt(8.0, 0.0)).IntersectionEllipse(ellipse).IsEmpty())
-	})
-	t.Run("int rounds the crossings once", func(t *testing.T) {
-		geomtest.AssertVertices(t, Seg(Pt(-10, 1), Pt(10, 1)).IntersectionEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)).AppendTo(nil), []Point[int]{Pt(-3, 1), Pt(3, 1)})
-		geomtest.AssertVertices(t, Seg(Pt(-10, 2), Pt(10, 2)).IntersectionEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)).AppendTo(nil), []Point[int]{Pt(0, 2)})
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through := Seg(Pt(-8.0, 1.0), Pt(8.0, 1.0))
-
-		assert.Allocates(t, func() {
-			sinkBool = through.IntersectionEllipse(ellipse).IsEmpty()
-		}, 0)
-	})
-	t.Run("matches IntersectionCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, s := range segmentFixtures {
-			for _, c := range circleFixtures {
-				geomtest.AssertVertices(t, s.IntersectionEllipse(c.Ellipse()).AppendTo(nil), s.IntersectionCircle(c).AppendTo(nil), fmt.Sprintf("%s → %s: ", s, c))
-			}
-		}
-	})
-	t.Run("every point lies on the segment and the boundary, in order and the same reversed", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, s := range ellipseCasts() {
-				message := fmt.Sprintf("%s → %s: ", s, e)
-				points := s.IntersectionEllipse(e).AppendTo(nil)
-
-				assertEllipseCrossings(t, s, points, s.IntersectsEllipse(e), e, message)
-				assertReversed(t, points, s.Reverse().IntersectionEllipse(e).AppendTo(nil), message)
-			}
-		}
-	})
-}
-
 func TestSegment_CollideCircle(t *testing.T) {
 	t.Run("meets the circle with the normal turned around, at the point of the circle facing it", func(t *testing.T) {
 		contact, ok := Seg(Pt(-4.0, 0.0), Pt(2.0, 0.0)).CollideCircle(Circ(Pt(5.0, 4.0), 6.0))
@@ -2014,6 +1860,10 @@ func TestSegment_CollideCircle(t *testing.T) {
 	})
 	testCollide(t, Segment[float64].CollideCircle, segmentFixtures, circleFixtures)
 	testCollideExact(t, segmentFixtures, circleFixtures)
+}
+
+func TestSegment_CollideEllipse(t *testing.T) {
+	testCollide(t, Segment[float64].CollideEllipse, segmentFixtures, ellipseFixtures)
 }
 
 func TestSegment_CollideCapsule(t *testing.T) {
@@ -2149,6 +1999,75 @@ func TestSegment_ClipCircle(t *testing.T) {
 				}
 
 				geomtest.AssertSegments(t, parts, partsOf(s.ClipCircle(c)), fmt.Sprintf("%s → %s: ", s, c))
+			}
+		}
+	})
+}
+
+func TestSegment_ClipEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("passing through gives the chord from Start to End", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(-8.0, 0.0), Pt(8.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-4.0, 0.0), Pt(4.0, 0.0))})
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(8.0, 1.6), Pt(-8.0, 1.6)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(2.4, 1.6), Pt(-2.4, 1.6))})
+	})
+	t.Run("an endpoint inside is kept, and inside is the segment itself", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(1.0, 0.0), Pt(8.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(1.0, 0.0), Pt(4.0, 0.0))})
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5))})
+	})
+	t.Run("a tangent is the point of contact", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 2.0), Pt(0.0, 2.0))})
+	})
+	t.Run("apart gives none", func(t *testing.T) {
+		assert.Nil(t, partsOf(Seg(Pt(-8.0, 3.0), Pt(8.0, 3.0)).ClipEllipse(ellipse)))
+	})
+	t.Run("along a turned degenerate ellipse gives the stretch they share", func(t *testing.T) {
+		flat := Ell(Pt(0.0, -4.0), Sz(2.0, 0.0), Pi/4)
+
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(2.0, -2.0), Pt(-2.0, -6.0)).ClipEllipse(flat)), []Segment[float64]{Seg(Pt(math.Sqrt2, -4+math.Sqrt2), Pt(-math.Sqrt2, -4-math.Sqrt2))})
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(-1.0, 5.0), Pt(5.0, -1.0)).ClipEllipse(Ell(Pt(4.0, 0.0), Sz(3.0, 0.0), 7*Pi/4))), []Segment[float64]{Seg(Pt(4-1.5*math.Sqrt2, 1.5*math.Sqrt2), Pt(5.0, -1.0))})
+	})
+	t.Run("along a degenerate ellipse at any angle gives its segment", func(t *testing.T) {
+		center := Pt(1.0, -2.0)
+		for step := range 16 {
+			angle := float64(step) * Pi / 8
+			axis := Vec(math.Cos(angle), math.Sin(angle))
+			for _, size := range []Size[float64]{Sz(3.0, 0.0), Sz(0.0, 3.0)} {
+				along := axis
+				if size.Width == 0 {
+					along = axis.Normal()
+				}
+
+				flat := Ell(center, size, angle)
+				segment := Seg(center.Add(along.Multiply(5.0)), center.Add(along.Multiply(-5.0)))
+
+				geomtest.AssertSegments(t, partsOf(segment.ClipEllipse(flat)), []Segment[float64]{Seg(center.Add(along.Multiply(3.0)), center.Add(along.Multiply(-3.0)))}, fmt.Sprintf("%s → %s: ", segment, flat))
+			}
+		}
+	})
+	t.Run("int rounds the crossings", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Seg(Pt(-10, 1), Pt(10, 1)).ClipEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))), []Segment[int]{Seg(Pt(-3, 1), Pt(3, 1))})
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		through := Seg(Pt(-8.0, 1.0), Pt(8.0, 1.0))
+
+		assert.Allocates(t, func() {
+			_, sinkBool = through.ClipEllipse(ellipse)
+		}, 0)
+	})
+	t.Run("matches ClipCircle on the circle's Ellipse", func(t *testing.T) {
+		for _, s := range segmentFixtures {
+			for _, c := range circleFixtures {
+				geomtest.AssertSegments(t, partsOf(s.ClipEllipse(c.Ellipse())), partsOf(s.ClipCircle(c)), fmt.Sprintf("%s → %s: ", s, c))
+			}
+		}
+	})
+	t.Run("over the fixtures", func(t *testing.T) {
+		for _, e := range ellipseFixtures {
+			for _, s := range ellipseCasts() {
+				assertClipped(t, s, partsOf(s.ClipEllipse(e)), s.IntersectsEllipse(e), func(part Segment[float64]) bool {
+					return e.Contains(part.Start) && e.Contains(part.End)
+				}, fmt.Sprintf("%s → %s: ", s, e))
 			}
 		}
 	})
@@ -2625,75 +2544,6 @@ func TestSegment_ClipBox(t *testing.T) {
 	})
 }
 
-func TestSegment_ClipEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives the chord from Start to End", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(-8.0, 0.0), Pt(8.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-4.0, 0.0), Pt(4.0, 0.0))})
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(8.0, 1.6), Pt(-8.0, 1.6)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(2.4, 1.6), Pt(-2.4, 1.6))})
-	})
-	t.Run("an endpoint inside is kept, and inside is the segment itself", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(1.0, 0.0), Pt(8.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(1.0, 0.0), Pt(4.0, 0.0))})
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-1.0, 0.5), Pt(1.0, -0.5))})
-	})
-	t.Run("a tangent is the point of contact", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 2.0), Pt(0.0, 2.0))})
-	})
-	t.Run("apart gives none", func(t *testing.T) {
-		assert.Nil(t, partsOf(Seg(Pt(-8.0, 3.0), Pt(8.0, 3.0)).ClipEllipse(ellipse)))
-	})
-	t.Run("along a turned degenerate ellipse gives the stretch they share", func(t *testing.T) {
-		flat := Ell(Pt(0.0, -4.0), Sz(2.0, 0.0), Pi/4)
-
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(2.0, -2.0), Pt(-2.0, -6.0)).ClipEllipse(flat)), []Segment[float64]{Seg(Pt(math.Sqrt2, -4+math.Sqrt2), Pt(-math.Sqrt2, -4-math.Sqrt2))})
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(-1.0, 5.0), Pt(5.0, -1.0)).ClipEllipse(Ell(Pt(4.0, 0.0), Sz(3.0, 0.0), 7*Pi/4))), []Segment[float64]{Seg(Pt(4-1.5*math.Sqrt2, 1.5*math.Sqrt2), Pt(5.0, -1.0))})
-	})
-	t.Run("along a degenerate ellipse at any angle gives its segment", func(t *testing.T) {
-		center := Pt(1.0, -2.0)
-		for step := range 16 {
-			angle := float64(step) * Pi / 8
-			axis := Vec(math.Cos(angle), math.Sin(angle))
-			for _, size := range []Size[float64]{Sz(3.0, 0.0), Sz(0.0, 3.0)} {
-				along := axis
-				if size.Width == 0 {
-					along = axis.Normal()
-				}
-
-				flat := Ell(center, size, angle)
-				segment := Seg(center.Add(along.Multiply(5.0)), center.Add(along.Multiply(-5.0)))
-
-				geomtest.AssertSegments(t, partsOf(segment.ClipEllipse(flat)), []Segment[float64]{Seg(center.Add(along.Multiply(3.0)), center.Add(along.Multiply(-3.0)))}, fmt.Sprintf("%s → %s: ", segment, flat))
-			}
-		}
-	})
-	t.Run("int rounds the crossings", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Seg(Pt(-10, 1), Pt(10, 1)).ClipEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))), []Segment[int]{Seg(Pt(-3, 1), Pt(3, 1))})
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through := Seg(Pt(-8.0, 1.0), Pt(8.0, 1.0))
-
-		assert.Allocates(t, func() {
-			_, sinkBool = through.ClipEllipse(ellipse)
-		}, 0)
-	})
-	t.Run("matches ClipCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, s := range segmentFixtures {
-			for _, c := range circleFixtures {
-				geomtest.AssertSegments(t, partsOf(s.ClipEllipse(c.Ellipse())), partsOf(s.ClipCircle(c)), fmt.Sprintf("%s → %s: ", s, c))
-			}
-		}
-	})
-	t.Run("over the fixtures", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, s := range ellipseCasts() {
-				assertClipped(t, s, partsOf(s.ClipEllipse(e)), s.IntersectsEllipse(e), func(part Segment[float64]) bool {
-					return e.Contains(part.Start) && e.Contains(part.End)
-				}, fmt.Sprintf("%s → %s: ", s, e))
-			}
-		}
-	})
-}
-
 func TestSegment_HitCircle(t *testing.T) {
 	circle := Circ(Pt(0.0, 0.0), 1.0)
 
@@ -2751,6 +2601,120 @@ func TestSegment_HitCircle(t *testing.T) {
 				assertShapeHit(t, s, hit, ok, c.Contains(s.Start), s.IntersectionCircle(c).AppendTo(nil), fmt.Sprintf("%s → %s: ", s, c))
 			}
 		}
+	})
+}
+
+func TestSegment_HitEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("from outside is the first crossing, with the perpendicular of the boundary", func(t *testing.T) {
+		hit, ok := Seg(Pt(-8.0, 0.0), Pt(0.0, 0.0)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-4.0, 0.0), Normal: Vec(-1.0, 0.0), Fraction: 0.5})
+
+		hit, ok = Seg(Pt(0.0, -6.0), Pt(0.0, 2.0)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, -2.0), Normal: Vec(0.0, -1.0), Fraction: 0.5})
+	})
+	t.Run("off the axes the normal is not the direction from the center", func(t *testing.T) {
+		hit, ok := Seg(Pt(8.0, 1.6), Pt(-8.0, 1.6)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(2.4, 1.6), Normal: Vec(2.4/16, 1.6/4).Normalize(), Fraction: 0.35})
+	})
+	t.Run("a turned ellipse turns the point and the normal with it", func(t *testing.T) {
+		hit, ok := Seg(Pt(-5.0, 2.0), Pt(1.0, 2.0)).HitEllipse(Ell(Pt(1.0, 2.0), Sz(4.0, 2.0), Pi/2))
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-1.0, 2.0), Normal: Vec(-1.0, 0.0), Fraction: 4.0 / 6})
+	})
+	t.Run("a tangent on exact numbers is the point of contact", func(t *testing.T) {
+		hit, ok := Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, 2.0), Normal: Vec(0.0, 1.0), Fraction: 0.5})
+	})
+	t.Run("an End touching from outside is hit there", func(t *testing.T) {
+		hit, ok := Seg(Pt(8.0, 0.0), Pt(4.0, 0.0)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(4.0, 0.0), Normal: Vec(1.0, 0.0), Fraction: 1})
+	})
+	t.Run("a Start inside or on the boundary hits nothing", func(t *testing.T) {
+		for _, s := range []Segment[float64]{Seg(Pt(1.0, 0.0), Pt(9.0, 0.0)), Seg(Pt(4.0, 0.0), Pt(9.0, 0.0)), Seg(Pt(4.0, 0.0), Pt(-9.0, 0.0))} {
+			_, ok := s.HitEllipse(ellipse)
+			assert.False(t, ok, s.String())
+		}
+	})
+	t.Run("apart, short of the ellipse or of no length hits nothing", func(t *testing.T) {
+		for _, s := range []Segment[float64]{Seg(Pt(-5.0, 3.0), Pt(5.0, 3.0)), Seg(Pt(-8.0, 0.0), Pt(-5.0, 0.0)), Seg(Pt(-8.0, 0.0), Pt(-12.0, 0.0)), Seg(Pt(-8.0, 0.0), Pt(-8.0, 0.0))} {
+			_, ok := s.HitEllipse(ellipse)
+			assert.False(t, ok, s.String())
+		}
+	})
+	t.Run("a degenerate ellipse is hit as the wall it is", func(t *testing.T) {
+		hit, ok := Seg(Pt(0.0, -3.0), Pt(0.0, 3.0)).HitEllipse(Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0))
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, 0.0), Normal: Vec(0.0, -1.0), Fraction: 0.5})
+
+		_, ok = Seg(Pt(5.0, -3.0), Pt(5.0, 3.0)).HitEllipse(Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0))
+		assert.False(t, ok)
+	})
+	t.Run("a NaN coordinate hits nothing", func(t *testing.T) {
+		_, ok := Seg(Pt(math.NaN(), 0.0), Pt(0.0, 0.0)).HitEllipse(ellipse)
+		assert.False(t, ok)
+
+		_, ok = Seg(Pt(-8.0, 0.0), Pt(math.NaN(), 0.0)).HitEllipse(ellipse)
+		assert.False(t, ok)
+	})
+	t.Run("int rounds the point and keeps the normal", func(t *testing.T) {
+		hit, ok := Seg(Pt(-10, 0), Pt(10, 0)).HitEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))
+		assertHit(t, hit, ok, Hit[int]{Point: Pt(-4, 0), Normal: Vec(-1.0, 0.0), Fraction: 0.3})
+
+		hit, ok = Seg(Pt(-10, 1), Pt(10, 1)).HitEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))
+		assertHit(t, hit, ok, Hit[int]{Point: Pt(-3, 1), Normal: Vec(-math.Sqrt(12)/16, 0.25).Normalize(), Fraction: 0.35})
+	})
+	t.Run("a circle is hit as the circle of the same radius", func(t *testing.T) {
+		for _, c := range circleFixtures {
+			for _, s := range segmentFixtures {
+				hit, ok := s.HitEllipse(c.Ellipse())
+				expected, found := s.HitCircle(c)
+
+				assert.Equal(t, ok, found, fmt.Sprintf("%s → %s: ", s, c))
+				geomtest.AssertHit(t, hit, expected, fmt.Sprintf("%s → %s: ", s, c))
+			}
+		}
+	})
+	t.Run("the hit lies on the segment and the boundary, facing the segment", func(t *testing.T) {
+		for _, e := range ellipseFixtures {
+			for _, start := range pointFixtures {
+				for _, end := range pointFixtures {
+					s := Seg(start, end)
+					message := fmt.Sprintf("%s → %s: ", s, e)
+
+					hit, ok := s.HitEllipse(e)
+					assert.Equal(t, ok, !e.Contains(start) && Intersects[float64](s, e), message)
+					if !ok {
+						assert.Equal(t, hit, Hit[float64]{}, message)
+
+						continue
+					}
+
+					assert.True(t, s.Contains(hit.Point) && e.Contains(hit.Point), message+hit.Point.String())
+					assert.False(t, e.Contains(s.PointAt(hit.Fraction/2)), message+hit.Point.String())
+					assertFacing(t, s, hit, message)
+				}
+			}
+		}
+	})
+	t.Run("far from the origin the float32 hit lies on the boundary", func(t *testing.T) {
+		for _, offset := range farOffsets {
+			for _, e := range ellipseFixtures {
+				for _, s := range segmentFixtures {
+					ellipse, segment := e.Cast[float32]().Translate(offset), s.Cast[float32]().Translate(offset)
+
+					if hit, ok := segment.HitEllipse(ellipse); ok {
+						assert.True(t, ellipse.Contains(hit.Point), fmt.Sprintf("%s → %s: ", segment, ellipse))
+					}
+				}
+			}
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		through, turned := Seg(Pt(-10.0, tenth), Pt(10.0, 0.0)), Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0.3)
+
+		assert.Allocates(t, func() {
+			_, sinkBool = through.HitEllipse(turned)
+		}, 0)
 	})
 }
 
@@ -3516,120 +3480,6 @@ func TestSegment_HitBox(t *testing.T) {
 
 		assert.Allocates(t, func() {
 			_, sinkBool = through.HitBox(box)
-		}, 0)
-	})
-}
-
-func TestSegment_HitEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("from outside is the first crossing, with the perpendicular of the boundary", func(t *testing.T) {
-		hit, ok := Seg(Pt(-8.0, 0.0), Pt(0.0, 0.0)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-4.0, 0.0), Normal: Vec(-1.0, 0.0), Fraction: 0.5})
-
-		hit, ok = Seg(Pt(0.0, -6.0), Pt(0.0, 2.0)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, -2.0), Normal: Vec(0.0, -1.0), Fraction: 0.5})
-	})
-	t.Run("off the axes the normal is not the direction from the center", func(t *testing.T) {
-		hit, ok := Seg(Pt(8.0, 1.6), Pt(-8.0, 1.6)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(2.4, 1.6), Normal: Vec(2.4/16, 1.6/4).Normalize(), Fraction: 0.35})
-	})
-	t.Run("a turned ellipse turns the point and the normal with it", func(t *testing.T) {
-		hit, ok := Seg(Pt(-5.0, 2.0), Pt(1.0, 2.0)).HitEllipse(Ell(Pt(1.0, 2.0), Sz(4.0, 2.0), Pi/2))
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-1.0, 2.0), Normal: Vec(-1.0, 0.0), Fraction: 4.0 / 6})
-	})
-	t.Run("a tangent on exact numbers is the point of contact", func(t *testing.T) {
-		hit, ok := Seg(Pt(-5.0, 2.0), Pt(5.0, 2.0)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, 2.0), Normal: Vec(0.0, 1.0), Fraction: 0.5})
-	})
-	t.Run("an End touching from outside is hit there", func(t *testing.T) {
-		hit, ok := Seg(Pt(8.0, 0.0), Pt(4.0, 0.0)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(4.0, 0.0), Normal: Vec(1.0, 0.0), Fraction: 1})
-	})
-	t.Run("a Start inside or on the boundary hits nothing", func(t *testing.T) {
-		for _, s := range []Segment[float64]{Seg(Pt(1.0, 0.0), Pt(9.0, 0.0)), Seg(Pt(4.0, 0.0), Pt(9.0, 0.0)), Seg(Pt(4.0, 0.0), Pt(-9.0, 0.0))} {
-			_, ok := s.HitEllipse(ellipse)
-			assert.False(t, ok, s.String())
-		}
-	})
-	t.Run("apart, short of the ellipse or of no length hits nothing", func(t *testing.T) {
-		for _, s := range []Segment[float64]{Seg(Pt(-5.0, 3.0), Pt(5.0, 3.0)), Seg(Pt(-8.0, 0.0), Pt(-5.0, 0.0)), Seg(Pt(-8.0, 0.0), Pt(-12.0, 0.0)), Seg(Pt(-8.0, 0.0), Pt(-8.0, 0.0))} {
-			_, ok := s.HitEllipse(ellipse)
-			assert.False(t, ok, s.String())
-		}
-	})
-	t.Run("a degenerate ellipse is hit as the wall it is", func(t *testing.T) {
-		hit, ok := Seg(Pt(0.0, -3.0), Pt(0.0, 3.0)).HitEllipse(Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0))
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(0.0, 0.0), Normal: Vec(0.0, -1.0), Fraction: 0.5})
-
-		_, ok = Seg(Pt(5.0, -3.0), Pt(5.0, 3.0)).HitEllipse(Ell(Pt(0.0, 0.0), Sz(4.0, 0.0), 0))
-		assert.False(t, ok)
-	})
-	t.Run("a NaN coordinate hits nothing", func(t *testing.T) {
-		_, ok := Seg(Pt(math.NaN(), 0.0), Pt(0.0, 0.0)).HitEllipse(ellipse)
-		assert.False(t, ok)
-
-		_, ok = Seg(Pt(-8.0, 0.0), Pt(math.NaN(), 0.0)).HitEllipse(ellipse)
-		assert.False(t, ok)
-	})
-	t.Run("int rounds the point and keeps the normal", func(t *testing.T) {
-		hit, ok := Seg(Pt(-10, 0), Pt(10, 0)).HitEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))
-		assertHit(t, hit, ok, Hit[int]{Point: Pt(-4, 0), Normal: Vec(-1.0, 0.0), Fraction: 0.3})
-
-		hit, ok = Seg(Pt(-10, 1), Pt(10, 1)).HitEllipse(Ell(Pt(0, 0), Sz(4, 2), 0))
-		assertHit(t, hit, ok, Hit[int]{Point: Pt(-3, 1), Normal: Vec(-math.Sqrt(12)/16, 0.25).Normalize(), Fraction: 0.35})
-	})
-	t.Run("a circle is hit as the circle of the same radius", func(t *testing.T) {
-		for _, c := range circleFixtures {
-			for _, s := range segmentFixtures {
-				hit, ok := s.HitEllipse(c.Ellipse())
-				expected, found := s.HitCircle(c)
-
-				assert.Equal(t, ok, found, fmt.Sprintf("%s → %s: ", s, c))
-				geomtest.AssertHit(t, hit, expected, fmt.Sprintf("%s → %s: ", s, c))
-			}
-		}
-	})
-	t.Run("the hit lies on the segment and the boundary, facing the segment", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, start := range pointFixtures {
-				for _, end := range pointFixtures {
-					s := Seg(start, end)
-					message := fmt.Sprintf("%s → %s: ", s, e)
-
-					hit, ok := s.HitEllipse(e)
-					assert.Equal(t, ok, !e.Contains(start) && Intersects[float64](s, e), message)
-					if !ok {
-						assert.Equal(t, hit, Hit[float64]{}, message)
-
-						continue
-					}
-
-					assert.True(t, s.Contains(hit.Point) && e.Contains(hit.Point), message+hit.Point.String())
-					assert.False(t, e.Contains(s.PointAt(hit.Fraction/2)), message+hit.Point.String())
-					assertFacing(t, s, hit, message)
-				}
-			}
-		}
-	})
-	t.Run("far from the origin the float32 hit lies on the boundary", func(t *testing.T) {
-		for _, offset := range farOffsets {
-			for _, e := range ellipseFixtures {
-				for _, s := range segmentFixtures {
-					ellipse, segment := e.Cast[float32]().Translate(offset), s.Cast[float32]().Translate(offset)
-
-					if hit, ok := segment.HitEllipse(ellipse); ok {
-						assert.True(t, ellipse.Contains(hit.Point), fmt.Sprintf("%s → %s: ", segment, ellipse))
-					}
-				}
-			}
-		}
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through, turned := Seg(Pt(-10.0, tenth), Pt(10.0, 0.0)), Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0.3)
-
-		assert.Allocates(t, func() {
-			_, sinkBool = through.HitEllipse(turned)
 		}, 0)
 	})
 }

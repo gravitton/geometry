@@ -425,6 +425,16 @@ func TestPolyline_IntersectsCircle(t *testing.T) {
 	})
 }
 
+func TestPolyline_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, q.IntersectsEllipse(e), e.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, e))
+			}
+		}
+	})
+}
+
 func TestPolyline_IntersectsCapsule(t *testing.T) {
 	t.Run("mirrors Capsule.IntersectsPolyline", func(t *testing.T) {
 		for _, q := range polylineFixtures() {
@@ -599,6 +609,12 @@ func TestPolyline_IntersectionCircle(t *testing.T) {
 	})
 	testPathPoints(t, circleFixtures, Polyline[float64].IntersectionCircle, Polyline[float64].AppendIntersectionCircle, func(s Segment[float64], v Circle[float64]) []Point[float64] {
 		return s.IntersectionCircle(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionEllipse(t *testing.T) {
+	testPathPoints(t, ellipseFixtures, Polyline[float64].IntersectionEllipse, Polyline[float64].AppendIntersectionEllipse, func(s Segment[float64], e Ellipse[float64]) []Point[float64] {
+		return s.IntersectionEllipse(e).AppendTo(nil)
 	})
 }
 

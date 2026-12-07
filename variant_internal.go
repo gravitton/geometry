@@ -11,6 +11,7 @@ import (
 type variant[T Number] struct {
 	kind      variantKind
 	circle    Circle[T]
+	ellipse   Ellipse[T]
 	capsule   Capsule[T]
 	sector    Sector[T]
 	segment   Segment[T]
@@ -18,7 +19,6 @@ type variant[T Number] struct {
 	rectangle Rectangle[T]
 	regular   RegularPolygon[T]
 	box       Box[T]
-	ellipse   Ellipse[T]
 	other     Shape[T]
 }
 
@@ -27,6 +27,8 @@ func variantOf[T Number, S Shape[T]](shape S) variant[T] {
 	switch kind := any(shape).(type) {
 	case Circle[T]:
 		return variant[T]{kind: variantCircle, circle: kind}
+	case Ellipse[T]:
+		return variant[T]{kind: variantEllipse, ellipse: kind}
 	case Capsule[T]:
 		return variant[T]{kind: variantCapsule, capsule: kind}
 	case Sector[T]:
@@ -41,8 +43,6 @@ func variantOf[T Number, S Shape[T]](shape S) variant[T] {
 		return variant[T]{kind: variantRegularPolygon, regular: kind}
 	case Box[T]:
 		return variant[T]{kind: variantBox, box: kind}
-	case Ellipse[T]:
-		return variant[T]{kind: variantEllipse, ellipse: kind}
 	}
 
 	return variant[T]{kind: variantOther, other: shape}
@@ -53,6 +53,8 @@ func (v *variant[T]) Bounds() Box[T] {
 	switch v.kind {
 	case variantCircle:
 		return v.circle.Bounds()
+	case variantEllipse:
+		return v.ellipse.Bounds()
 	case variantCapsule:
 		return v.capsule.Bounds()
 	case variantSector:
@@ -67,8 +69,6 @@ func (v *variant[T]) Bounds() Box[T] {
 		return v.regular.Bounds()
 	case variantBox:
 		return v.box.Bounds()
-	case variantEllipse:
-		return v.ellipse.Bounds()
 	}
 
 	return v.other.Bounds()
@@ -104,6 +104,8 @@ func (v *variant[T]) Nearest(point Point[T]) Point[T] {
 	switch v.kind {
 	case variantCircle:
 		return v.circle.Nearest(point)
+	case variantEllipse:
+		return v.ellipse.Nearest(point)
 	case variantCapsule:
 		return v.capsule.Nearest(point)
 	case variantSector:
@@ -118,20 +120,14 @@ func (v *variant[T]) Nearest(point Point[T]) Point[T] {
 		return v.regular.Nearest(point)
 	case variantBox:
 		return v.box.Nearest(point)
-	case variantEllipse:
-		return v.ellipse.Nearest(point)
 	}
 
 	return v.other.Nearest(point)
 }
 
-// Contains reports the Contains of the shape held, asked of a shape no Intersects method names: an
-// Ellipse or a shape of another package.
+// Contains reports the Contains of the shape held, asked of a shape of another package alone, which
+// no Intersects method names.
 func (v *variant[T]) Contains(point Point[T]) bool {
-	if v.kind == variantEllipse {
-		return v.ellipse.Contains(point)
-	}
-
 	return v.other.Contains(point)
 }
 
@@ -140,6 +136,8 @@ func (v *variant[T]) Support(direction Vector[float64]) Point[float64] {
 	switch v.kind {
 	case variantCircle:
 		return v.circle.Support(direction)
+	case variantEllipse:
+		return v.ellipse.Support(direction)
 	case variantCapsule:
 		return v.capsule.Support(direction)
 	case variantSector:
@@ -154,8 +152,6 @@ func (v *variant[T]) Support(direction Vector[float64]) Point[float64] {
 		return v.regular.Support(direction)
 	case variantBox:
 		return v.box.Support(direction)
-	case variantEllipse:
-		return v.ellipse.Support(direction)
 	}
 
 	return v.other.Support(direction)
@@ -167,6 +163,8 @@ func containsKinds[T Number, A container[T], B Shape[T]](outer A, inner B) bool 
 	switch kind := any(inner).(type) {
 	case Circle[T]:
 		return outer.ContainsCircle(kind)
+	case Ellipse[T]:
+		return outer.ContainsEllipse(kind)
 	case Capsule[T]:
 		return outer.ContainsCapsule(kind)
 	case Sector[T]:
@@ -194,6 +192,8 @@ func intersectsKinds[T Number, A intersector[T], B Shape[T]](a A, b B) bool {
 	switch kind := any(b).(type) {
 	case Circle[T]:
 		return a.IntersectsCircle(kind)
+	case Ellipse[T]:
+		return a.IntersectsEllipse(kind)
 	case Capsule[T]:
 		return a.IntersectsCapsule(kind)
 	case Sector[T]:
@@ -221,6 +221,8 @@ func collideKinds[T Number, A collider[T], B Shape[T]](a A, b B) (Contact[T], bo
 	switch kind := any(b).(type) {
 	case Circle[T]:
 		return a.CollideCircle(kind)
+	case Ellipse[T]:
+		return a.CollideEllipse(kind)
 	case Capsule[T]:
 		return a.CollideCapsule(kind)
 	case Sector[T]:
@@ -375,6 +377,8 @@ func (v *variant[T]) intersects(other *variant[T]) bool {
 	switch v.kind {
 	case variantCircle:
 		return intersectsHeld(v.circle, v, other)
+	case variantEllipse:
+		return intersectsHeld(v.ellipse, v, other)
 	case variantCapsule:
 		return intersectsHeld(v.capsule, v, other)
 	case variantSector:
@@ -400,6 +404,8 @@ func intersectsHeld[T Number, A intersector[T]](a A, held, other *variant[T]) bo
 	switch other.kind {
 	case variantCircle:
 		return a.IntersectsCircle(other.circle)
+	case variantEllipse:
+		return a.IntersectsEllipse(other.ellipse)
 	case variantCapsule:
 		return a.IntersectsCapsule(other.capsule)
 	case variantSector:
@@ -420,17 +426,9 @@ func intersectsHeld[T Number, A intersector[T]](a A, held, other *variant[T]) bo
 }
 
 // intersectsAny reports whether the shape held and the other one share a point on their supports,
-// a segment and an Ellipse by the segment, a circle by its distance to the other, a non-convex
-// Polygon edge by edge and a Sector past half a turn by its halves.
+// a circle by its distance to the other, a non-convex Polygon edge by edge and a Sector past half a
+// turn by its halves.
 func (v *variant[T]) intersectsAny(other *variant[T]) bool {
-	if v.kind == variantSegment && other.kind == variantEllipse {
-		return v.segment.IntersectsEllipse(other.ellipse)
-	}
-
-	if v.kind == variantEllipse && other.kind == variantSegment {
-		return other.segment.IntersectsEllipse(v.ellipse)
-	}
-
 	if v.isEmpty() || other.isEmpty() {
 		return false
 	}
@@ -470,12 +468,30 @@ func collide[T Number, A, B Shape[T]](a A, b B, intersecting bool) (Contact[T], 
 	return first.collideAny(&second, intersecting)
 }
 
+// intersect reports whether the shapes share a point on their supports, held as variants, so the
+// Intersects methods of pairs with no closed form share one walk.
+func intersect[T Number, A, B Shape[T]](a A, b B) bool {
+	first, second := variantOf[T](a), variantOf[T](b)
+
+	return first.intersectsAny(&second)
+}
+
+// contain reports whether the inner shape lies in the outer one on their supports, held as
+// variants, so the Contains methods of pairs with no closed form share one walk.
+func contain[T Number, A, B Shape[T]](outer A, inner B) bool {
+	first, second := variantOf[T](outer), variantOf[T](inner)
+
+	return first.containsAny(&second)
+}
+
 // collideHeld is collideKinds for a second shape held: the Collide method of the first naming the
 // kind of the second, and any other second shape on the supports of the first as held.
 func collideHeld[T Number, A collider[T]](a A, held, other *variant[T]) (Contact[T], bool) {
 	switch other.kind {
 	case variantCircle:
 		return a.CollideCircle(other.circle)
+	case variantEllipse:
+		return a.CollideEllipse(other.ellipse)
 	case variantCapsule:
 		return a.CollideCapsule(other.capsule)
 	case variantSector:
@@ -713,11 +729,12 @@ func (v *variant[T]) reflex() (Sector[T], bool) {
 	return v.sector, v.kind == variantSector && v.sector.isReflex()
 }
 
-// intersector is a shape with an Intersects method for each of the eight kinds Intersects
-// dispatches on, which every shape but Ellipse has.
+// intersector is a shape with an Intersects method for each of the nine kinds Intersects
+// dispatches on, which every shape of the package has.
 type intersector[T Number] interface {
 	Shape[T]
 	IntersectsCircle(circle Circle[T]) bool
+	IntersectsEllipse(ellipse Ellipse[T]) bool
 	IntersectsCapsule(capsule Capsule[T]) bool
 	IntersectsSector(sector Sector[T]) bool
 	IntersectsSegment(segment Segment[T]) bool
@@ -727,11 +744,12 @@ type intersector[T Number] interface {
 	IntersectsBox(box Box[T]) bool
 }
 
-// container is a shape with a Contains method for each of the eight kinds Contains dispatches on,
-// which every shape with an area but Ellipse has.
+// container is a shape with a Contains method for each of the nine kinds Contains dispatches on,
+// which every shape with an area has.
 type container[T Number] interface {
 	Shape[T]
 	ContainsCircle(circle Circle[T]) bool
+	ContainsEllipse(ellipse Ellipse[T]) bool
 	ContainsCapsule(capsule Capsule[T]) bool
 	ContainsSector(sector Sector[T]) bool
 	ContainsSegment(segment Segment[T]) bool
@@ -741,11 +759,12 @@ type container[T Number] interface {
 	ContainsBox(box Box[T]) bool
 }
 
-// collider is a shape with the Collide method for each of the eight kinds Collide dispatches on,
+// collider is a shape with the Collide method for each of the nine kinds Collide dispatches on,
 // which every kind Intersects names has.
 type collider[T Number] interface {
 	Shape[T]
 	CollideCircle(circle Circle[T]) (Contact[T], bool)
+	CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool)
 	CollideCapsule(capsule Capsule[T]) (Contact[T], bool)
 	CollideSector(sector Sector[T]) (Contact[T], bool)
 	CollideSegment(segment Segment[T]) (Contact[T], bool)
@@ -761,6 +780,7 @@ type variantKind int
 const (
 	variantOther variantKind = iota
 	variantCircle
+	variantEllipse
 	variantCapsule
 	variantSector
 	variantSegment
@@ -768,5 +788,4 @@ const (
 	variantRectangle
 	variantRegularPolygon
 	variantBox
-	variantEllipse
 )

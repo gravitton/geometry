@@ -150,6 +150,11 @@ func (l Line[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsLine(l)
 }
 
+// IntersectsEllipse reports whether the line and the ellipse share a point.
+func (l Line[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsLine(l)
+}
+
 // IntersectsCapsule reports whether the line and the capsule share a point.
 func (l Line[T]) IntersectsCapsule(capsule Capsule[T]) bool {
 	return capsule.IntersectsLine(l)
@@ -202,15 +207,16 @@ func (l Line[T]) IntersectsBox(box Box[T]) bool {
 	return l.span(box.Min, box.Max).IntersectsBox(box)
 }
 
-// IntersectsEllipse reports whether the line and the ellipse share a point.
-func (l Line[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
-	return l.span(ellipse.minMax()).IntersectsEllipse(ellipse)
-}
-
 // IntersectionCircle returns the points where the line crosses the boundary of the circle, in order
 // along Vector.
 func (l Line[T]) IntersectionCircle(circle Circle[T]) Pair[Point[T]] {
 	return circle.IntersectionLine(l)
+}
+
+// IntersectionEllipse returns the points where the line crosses the boundary of the ellipse, in
+// order along Vector.
+func (l Line[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
+	return ellipse.IntersectionLine(l)
 }
 
 // IntersectionCapsule returns the points where the line crosses the boundary of the capsule, in
@@ -331,16 +337,16 @@ func (l Line[T]) IntersectionBox(box Box[T]) Pair[Point[T]] {
 	return l.span(box.Min, box.Max).IntersectionBox(box)
 }
 
-// IntersectionEllipse returns the points where the line crosses the boundary of the ellipse, in
-// order along Vector.
-func (l Line[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
-	return l.span(ellipse.minMax()).IntersectionEllipse(ellipse)
-}
-
 // ClipCircle returns the chord of the line in the circle, running along Vector, and false where
 // they share no point. A tangent gives its one point.
 func (l Line[T]) ClipCircle(circle Circle[T]) (Segment[T], bool) {
 	return l.span(circle.minMax()).ClipCircle(circle)
+}
+
+// ClipEllipse returns the chord of the line in the ellipse, running along Vector, and false where
+// they share no point. A tangent gives its one point.
+func (l Line[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
+	return l.span(ellipse.minMax()).ClipEllipse(ellipse)
 }
 
 // ClipCapsule returns the part of the line in the capsule, running along Vector, and false where
@@ -387,12 +393,6 @@ func (l Line[T]) ClipRegularPolygon(polygon RegularPolygon[T]) (Segment[T], bool
 // share no point.
 func (l Line[T]) ClipBox(box Box[T]) (Segment[T], bool) {
 	return l.span(box.Min, box.Max).ClipBox(box)
-}
-
-// ClipEllipse returns the chord of the line in the ellipse, running along Vector, and false where
-// they share no point. A tangent gives its one point.
-func (l Line[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
-	return l.span(ellipse.minMax()).ClipEllipse(ellipse)
 }
 
 // Reflect returns the point mirrored across the line, and through the origin for a zero Vector.

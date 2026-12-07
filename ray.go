@@ -136,6 +136,11 @@ func (r Ray[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsRay(r)
 }
 
+// IntersectsEllipse reports whether the ray and the ellipse share a point.
+func (r Ray[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsRay(r)
+}
+
 // IntersectsCapsule reports whether the ray and the capsule share a point.
 func (r Ray[T]) IntersectsCapsule(capsule Capsule[T]) bool {
 	return capsule.IntersectsRay(r)
@@ -188,15 +193,16 @@ func (r Ray[T]) IntersectsBox(box Box[T]) bool {
 	return r.reach(box.Min, box.Max).IntersectsBox(box)
 }
 
-// IntersectsEllipse reports whether the ray and the ellipse share a point.
-func (r Ray[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
-	return r.reach(ellipse.minMax()).IntersectsEllipse(ellipse)
-}
-
 // IntersectionCircle returns the points where the ray crosses the boundary of the circle, from
 // Origin on.
 func (r Ray[T]) IntersectionCircle(circle Circle[T]) Pair[Point[T]] {
 	return circle.IntersectionRay(r)
+}
+
+// IntersectionEllipse returns the points where the ray crosses the boundary of the ellipse, from
+// Origin on.
+func (r Ray[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
+	return ellipse.IntersectionRay(r)
 }
 
 // IntersectionCapsule returns the points where the ray crosses the boundary of the capsule, from
@@ -320,17 +326,18 @@ func (r Ray[T]) IntersectionBox(box Box[T]) Pair[Point[T]] {
 	return r.reach(box.Min, box.Max).IntersectionBox(box)
 }
 
-// IntersectionEllipse returns the points where the ray crosses the boundary of the ellipse, from
-// Origin on.
-func (r Ray[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
-	return r.reach(ellipse.minMax()).IntersectionEllipse(ellipse)
-}
-
 // ClipCircle returns the part of the ray in the circle, and false where they share no point. It
 // starts at Origin where the circle contains it, else at the first point of the circle the ray
 // reaches.
 func (r Ray[T]) ClipCircle(circle Circle[T]) (Segment[T], bool) {
 	return r.reach(circle.minMax()).ClipCircle(circle)
+}
+
+// ClipEllipse returns the part of the ray in the ellipse, and false where they share no point. It
+// starts at Origin where the ellipse contains it, else at the first point of the ellipse the ray
+// reaches.
+func (r Ray[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
+	return r.reach(ellipse.minMax()).ClipEllipse(ellipse)
 }
 
 // ClipCapsule returns the part of the ray in the capsule, and false where they share no point. It
@@ -382,18 +389,18 @@ func (r Ray[T]) ClipBox(box Box[T]) (Segment[T], bool) {
 	return r.reach(box.Min, box.Max).ClipBox(box)
 }
 
-// ClipEllipse returns the part of the ray in the ellipse, and false where they share no point. It
-// starts at Origin where the ellipse contains it, else at the first point of the ellipse the ray
-// reaches.
-func (r Ray[T]) ClipEllipse(ellipse Ellipse[T]) (Segment[T], bool) {
-	return r.reach(ellipse.minMax()).ClipEllipse(ellipse)
-}
-
 // HitCircle returns where the ray first reaches the circle from outside, and false where it does
 // not or Origin lies in it. The normal points from the center, and back along the ray for a circle
 // of zero radius.
 func (r Ray[T]) HitCircle(circle Circle[T]) (Hit[T], bool) {
 	return r.rescale(r.reach(circle.minMax()).HitCircle(circle))
+}
+
+// HitEllipse returns where the ray first reaches the ellipse from outside, and false where it does
+// not or Origin lies in it, with the perpendicular of the boundary as the normal. An ellipse with a
+// zero semi-axis is hit as the segment its other axis spans.
+func (r Ray[T]) HitEllipse(ellipse Ellipse[T]) (Hit[T], bool) {
+	return r.rescale(r.reach(ellipse.minMax()).HitEllipse(ellipse))
 }
 
 // HitCapsule returns where the ray first reaches the capsule from outside, and false where it does
@@ -526,13 +533,6 @@ func (r Ray[T]) HitRegularPolygon(polygon RegularPolygon[T]) (Hit[T], bool) {
 // at the corner.
 func (r Ray[T]) HitBox(box Box[T]) (Hit[T], bool) {
 	return r.rescale(r.reach(box.Min, box.Max).HitBox(box))
-}
-
-// HitEllipse returns where the ray first reaches the ellipse from outside, and false where it does
-// not or Origin lies in it, with the perpendicular of the boundary as the normal. An ellipse with a
-// zero semi-axis is hit as the segment its other axis spans.
-func (r Ray[T]) HitEllipse(ellipse Ellipse[T]) (Hit[T], bool) {
-	return r.rescale(r.reach(ellipse.minMax()).HitEllipse(ellipse))
 }
 
 // reach returns the segment from Origin to twice the fraction the farthest corner of the extent a,

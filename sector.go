@@ -256,6 +256,12 @@ func (s Sector[T]) ContainsCircle(circle Circle[T]) bool {
 	return s.Contains(circle.Center) && greaterOrEqualSquared(toBoundary, float64(circle.Radius), s.epsilon(circle.magnitude()))
 }
 
+// ContainsEllipse reports whether the ellipse lies entirely in the sector, to within the tolerance:
+// an ellipse touching the sector from inside may answer either way.
+func (s Sector[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	return contain[T](s, ellipse)
+}
+
 // ContainsCapsule reports whether the capsule lies entirely in the sector.
 func (s Sector[T]) ContainsCapsule(capsule Capsule[T]) bool {
 	segment := capsule.Segment.Float()
@@ -351,6 +357,12 @@ func (s Sector[T]) ContainsBox(box Box[T]) bool {
 // IntersectsCircle reports whether the sector and the circle share a point.
 func (s Sector[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsSector(s)
+}
+
+// IntersectsEllipse reports whether the sector and the ellipse share a point, to within the
+// tolerance: an ellipse touching the sector may answer either way.
+func (s Sector[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsSector(s)
 }
 
 // IntersectsCapsule reports whether the sector and the capsule share a point.
@@ -500,6 +512,12 @@ func (s Sector[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
 // not intersect.
 func (s Sector[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	return collide[T](s, circle, s.IntersectsCircle(circle))
+}
+
+// CollideEllipse returns how the sector meets the ellipse, as Collide does, and false where they do
+// not intersect.
+func (s Sector[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](s, ellipse, s.IntersectsEllipse(ellipse))
 }
 
 // CollideCapsule returns how the sector meets the capsule, as Collide does, and false where they do

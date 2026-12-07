@@ -38,7 +38,7 @@ Generic, cross-platform deterministic 2D geometry: shapes, paths, collisions and
 - **Generic** – every type works with any integer or float type, named types included.
 - **Immutable** – every method returns a new value.
 - **Deterministic** – the same bits on amd64 and arm64, trigonometry and powers included.
-- **Shapes** – circle, capsule, sector, polygon, rectangle, regular polygon, box and ellipse.
+- **Shapes** – circle, ellipse, capsule, sector, polygon, rectangle, regular polygon and box.
 - **Paths** – segment, ray, line, polyline, arc and Bezier curves.
 - **Collisions** – intersections, containment, raycasts, nearest points, contacts and sweeps.
 - **Interfaces** – `Shape` holds a shape without knowing which one.
@@ -82,7 +82,7 @@ Every kind has a shorthand constructor in its own letters, and named constructor
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/shapes-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/shapes-light.svg">
-  <img alt="The nine shapes on a unit grid: Circle, Capsule, Sector, Segment, Polygon, Rectangle, RegularPolygon, Box and Ellipse" src="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/shapes-light.svg">
+  <img alt="The nine shapes on a unit grid: Circle, Ellipse, Capsule, Sector, Segment, Polygon, Rectangle, RegularPolygon and Box" src="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/shapes-light.svg">
 </picture>
 </p>
 
@@ -558,8 +558,8 @@ m.MaxScale()       // 2, the most it stretches a length in any direction
 ```
 
 `Translate`, `Rotate`, `RotateAround`, `Scale`, `ScaleAround`, `Shear` and `Reflect` compose with their constructor on
-the right, applied first, and their `Pre` forms on the left, applied last. `Circle`, `Capsule`, `Rectangle`,
-`RegularPolygon`, `Box` and `Ellipse` give the `Matrix` that maps the square of side one centered on the origin onto
+the right, applied first, and their `Pre` forms on the left, applied last. `Circle`, `Ellipse`, `Capsule`,
+`Rectangle`, `RegularPolygon` and `Box` give the `Matrix` that maps the square of side one centered on the origin onto
 the frame around them.
 
 ### Numbers

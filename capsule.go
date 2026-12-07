@@ -196,6 +196,12 @@ func (c Capsule[T]) ContainsCircle(circle Circle[T]) bool {
 	return c.containsSquared(far*far, circle.magnitude())
 }
 
+// ContainsEllipse reports whether the ellipse lies entirely in the capsule, to within the
+// tolerance: an ellipse touching the capsule from inside may answer either way.
+func (c Capsule[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	return contain[T](c, ellipse)
+}
+
 // ContainsCapsule reports whether the given capsule lies entirely in this one.
 func (c Capsule[T]) ContainsCapsule(capsule Capsule[T]) bool {
 	return c.ContainsCircle(Circle[T]{capsule.Segment.Start, capsule.Radius}) && c.ContainsCircle(Circle[T]{capsule.Segment.End, capsule.Radius})
@@ -285,6 +291,11 @@ func (c Capsule[T]) ContainsBox(box Box[T]) bool {
 // IntersectsCircle reports whether the capsule and the circle share a point.
 func (c Capsule[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsCapsule(c)
+}
+
+// IntersectsEllipse reports whether the capsule and the ellipse share a point.
+func (c Capsule[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsCapsule(c)
 }
 
 // IntersectsCapsule reports whether the capsules share a point.
@@ -448,6 +459,12 @@ func (c Capsule[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideCapsule(c)
 
 	return contact.reverseCircle(circle), ok
+}
+
+// CollideEllipse returns how the capsule meets the ellipse, as Collide does, and false where they
+// do not intersect.
+func (c Capsule[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](c, ellipse, c.IntersectsEllipse(ellipse))
 }
 
 // CollideCapsule returns how the capsule meets the given one, as Collide does, and false where they

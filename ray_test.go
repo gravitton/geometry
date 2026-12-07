@@ -376,6 +376,16 @@ func TestRay_IntersectsCircle(t *testing.T) {
 	})
 }
 
+func TestRay_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsRay", func(t *testing.T) {
+		for _, r := range rayFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, r.IntersectsEllipse(e), e.IntersectsRay(r), fmt.Sprintf("%s → %s: ", r, e))
+			}
+		}
+	})
+}
+
 func TestRay_IntersectsCapsule(t *testing.T) {
 	t.Run("mirrors Capsule.IntersectsRay", func(t *testing.T) {
 		for _, shape := range rayFixtures {
@@ -582,34 +592,21 @@ func TestRay_IntersectsBox(t *testing.T) {
 	})
 }
 
-func TestRay_IntersectsEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through or from inside", func(t *testing.T) {
-		assert.True(t, Ry(Pt(-8.0, 0.0), Vec(1.0, 0.0)).IntersectsEllipse(ellipse))
-		assert.True(t, Ry(Pt(0.0, 0.0), Vec(0.0, 1.0)).IntersectsEllipse(ellipse))
-	})
-	t.Run("pointing away or passing by", func(t *testing.T) {
-		assert.False(t, Ry(Pt(-8.0, 0.0), Vec(-1.0, 0.0)).IntersectsEllipse(ellipse))
-		assert.False(t, Ry(Pt(-8.0, 3.0), Vec(1.0, 0.0)).IntersectsEllipse(ellipse))
-	})
-	t.Run("int reaches a turned ellipse past its nearest whole bounds", func(t *testing.T) {
-		assert.True(t, Ry(Pt(3, 5), Vec(1, 0)).IntersectsEllipse(Ell(Pt(0, 0), Sz(1, 6), 2.56)))
-	})
-	t.Run("matches IntersectsCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, r := range rayFixtures {
-			for _, c := range circleFixtures {
-				assert.Equal(t, r.IntersectsEllipse(c.Ellipse()), r.IntersectsCircle(c), fmt.Sprintf("%s → %s: ", r, c))
-			}
-		}
-	})
-}
-
 func TestRay_IntersectionCircle(t *testing.T) {
 	t.Run("matches Circle.IntersectionRay", func(t *testing.T) {
 		for _, r := range rayFixtures {
 			for _, c := range circleFixtures {
 				geomtest.AssertVertices(t, r.IntersectionCircle(c).AppendTo(nil), c.IntersectionRay(r).AppendTo(nil), fmt.Sprintf("%s → %s: ", r, c))
+			}
+		}
+	})
+}
+
+func TestRay_IntersectionEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectionRay", func(t *testing.T) {
+		for _, r := range rayFixtures {
+			for _, e := range ellipseFixtures {
+				geomtest.AssertVertices(t, r.IntersectionEllipse(e).AppendTo(nil), e.IntersectionRay(r).AppendTo(nil), fmt.Sprintf("%s → %s: ", r, e))
 			}
 		}
 	})
@@ -1064,29 +1061,6 @@ func TestRay_IntersectionBox(t *testing.T) {
 	})
 }
 
-func TestRay_IntersectionEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives both crossings from Origin on", func(t *testing.T) {
-		geomtest.AssertVertices(t, Ry(Pt(8.0, 0.0), Vec(-1.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0), Pt(-4.0, 0.0)})
-		geomtest.AssertVertices(t, Ry(Pt(0.0, 0.0), Vec(0.0, 1.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(0.0, 2.0)})
-	})
-	t.Run("matches IntersectionCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, r := range rayFixtures {
-			for _, c := range circleFixtures {
-				geomtest.AssertVertices(t, r.IntersectionEllipse(c.Ellipse()).AppendTo(nil), r.IntersectionCircle(c).AppendTo(nil), fmt.Sprintf("%s → %s: ", r, c))
-			}
-		}
-	})
-	t.Run("every point lies on the ray and the boundary, and exists where IntersectsEllipse holds", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, r := range rayFixtures {
-				assertEllipseCrossings(t, r, r.IntersectionEllipse(e).AppendTo(nil), r.IntersectsEllipse(e), e, fmt.Sprintf("%s → %s: ", r, e))
-			}
-		}
-	})
-}
-
 func TestRay_ClipCircle(t *testing.T) {
 	circle := Circ(Pt(0, 0), 5)
 
@@ -1114,6 +1088,36 @@ func TestRay_ClipCircle(t *testing.T) {
 		for _, r := range rayFixtures {
 			for _, c := range circleFixtures {
 				assertClipped(t, r, partsOf(r.ClipCircle(c)), r.IntersectsCircle(c), c.ContainsSegment, fmt.Sprintf("%s → %s: ", r, c))
+			}
+		}
+	})
+}
+
+func TestRay_ClipEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("passing through gives the chord", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Ry(Pt(-8.0, 0.0), Vec(1.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-4.0, 0.0), Pt(4.0, 0.0))})
+	})
+	t.Run("the origin inside is kept", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Ry(Pt(0.0, 0.0), Vec(0.0, 1.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 0.0), Pt(0.0, 2.0))})
+	})
+	t.Run("pointing away gives none", func(t *testing.T) {
+		assert.Nil(t, partsOf(Ry(Pt(-8.0, 0.0), Vec(-1.0, 0.0)).ClipEllipse(ellipse)))
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		through := Ry(Pt(-8.0, 0.0), Vec(1.0, 0.0))
+
+		assert.Allocates(t, func() {
+			_, sinkBool = through.ClipEllipse(ellipse)
+		}, 0)
+	})
+	t.Run("over the fixtures", func(t *testing.T) {
+		for _, e := range ellipseFixtures {
+			for _, r := range rayFixtures {
+				assertClipped(t, r, partsOf(r.ClipEllipse(e)), r.IntersectsEllipse(e), func(part Segment[float64]) bool {
+					return e.Contains(part.Start) && e.Contains(part.End)
+				}, fmt.Sprintf("%s → %s: ", r, e))
 			}
 		}
 	})
@@ -1295,36 +1299,6 @@ func TestRay_ClipBox(t *testing.T) {
 	})
 }
 
-func TestRay_ClipEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives the chord", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Ry(Pt(-8.0, 0.0), Vec(1.0, 0.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(-4.0, 0.0), Pt(4.0, 0.0))})
-	})
-	t.Run("the origin inside is kept", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Ry(Pt(0.0, 0.0), Vec(0.0, 1.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 0.0), Pt(0.0, 2.0))})
-	})
-	t.Run("pointing away gives none", func(t *testing.T) {
-		assert.Nil(t, partsOf(Ry(Pt(-8.0, 0.0), Vec(-1.0, 0.0)).ClipEllipse(ellipse)))
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through := Ry(Pt(-8.0, 0.0), Vec(1.0, 0.0))
-
-		assert.Allocates(t, func() {
-			_, sinkBool = through.ClipEllipse(ellipse)
-		}, 0)
-	})
-	t.Run("over the fixtures", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, r := range rayFixtures {
-				assertClipped(t, r, partsOf(r.ClipEllipse(e)), r.IntersectsEllipse(e), func(part Segment[float64]) bool {
-					return e.Contains(part.Start) && e.Contains(part.End)
-				}, fmt.Sprintf("%s → %s: ", r, e))
-			}
-		}
-	})
-}
-
 func TestRay_HitCircle(t *testing.T) {
 	circle := Circ(Pt(0, 0), 5)
 
@@ -1363,6 +1337,46 @@ func TestRay_HitCircle(t *testing.T) {
 				assertShapeHit(t, r, hit, ok, c.Contains(r.Origin), r.IntersectionCircle(c).AppendTo(nil), fmt.Sprintf("%s → %s: ", r, c))
 			}
 		}
+	})
+}
+
+func TestRay_HitEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("from outside is the first crossing, the fraction in units of Vector", func(t *testing.T) {
+		hit, ok := Ry(Pt(-10.0, 0.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
+		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-4.0, 0.0), Normal: Vec(-1.0, 0.0), Fraction: 3})
+	})
+	t.Run("an Origin inside hits nothing", func(t *testing.T) {
+		_, ok := Ry(Pt(1.0, 0.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
+		assert.False(t, ok)
+	})
+	t.Run("an ellipse behind the ray or beside it is not hit", func(t *testing.T) {
+		_, ok := Ry(Pt(-10.0, 0.0), Vec(-2.0, 0.0)).HitEllipse(ellipse)
+		assert.False(t, ok)
+
+		_, ok = Ry(Pt(-10.0, 5.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
+		assert.False(t, ok)
+	})
+	t.Run("matches HitEllipse of a segment along the ray past the ellipse", func(t *testing.T) {
+		for _, r := range rayFixtures {
+			for _, e := range ellipseFixtures {
+				hit, ok := r.HitEllipse(e)
+				expected, found := Seg(r.Origin, r.PointAt(1000)).HitEllipse(e)
+
+				assert.Equal(t, ok, found, fmt.Sprintf("%s → %s: ", r, e))
+				geomtest.AssertPoint(t, hit.Point, expected.Point, fmt.Sprintf("%s → %s: ", r, e))
+				geomtest.AssertVector(t, hit.Normal, expected.Normal, fmt.Sprintf("%s → %s: ", r, e))
+				geomtest.AssertNumber(t, hit.Fraction, expected.Fraction*1000, fmt.Sprintf("%s → %s: ", r, e))
+			}
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		through, turned := Ry(Pt(-10.0, tenth), Vec(1.0, 0.0)), Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0.3)
+
+		assert.Allocates(t, func() {
+			_, sinkBool = through.HitEllipse(turned)
+		}, 0)
 	})
 }
 
@@ -1758,46 +1772,6 @@ func TestRay_HitBox(t *testing.T) {
 
 		assert.Allocates(t, func() {
 			_, sinkBool = through.HitBox(box)
-		}, 0)
-	})
-}
-
-func TestRay_HitEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("from outside is the first crossing, the fraction in units of Vector", func(t *testing.T) {
-		hit, ok := Ry(Pt(-10.0, 0.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
-		assertHit(t, hit, ok, Hit[float64]{Point: Pt(-4.0, 0.0), Normal: Vec(-1.0, 0.0), Fraction: 3})
-	})
-	t.Run("an Origin inside hits nothing", func(t *testing.T) {
-		_, ok := Ry(Pt(1.0, 0.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
-		assert.False(t, ok)
-	})
-	t.Run("an ellipse behind the ray or beside it is not hit", func(t *testing.T) {
-		_, ok := Ry(Pt(-10.0, 0.0), Vec(-2.0, 0.0)).HitEllipse(ellipse)
-		assert.False(t, ok)
-
-		_, ok = Ry(Pt(-10.0, 5.0), Vec(2.0, 0.0)).HitEllipse(ellipse)
-		assert.False(t, ok)
-	})
-	t.Run("matches HitEllipse of a segment along the ray past the ellipse", func(t *testing.T) {
-		for _, r := range rayFixtures {
-			for _, e := range ellipseFixtures {
-				hit, ok := r.HitEllipse(e)
-				expected, found := Seg(r.Origin, r.PointAt(1000)).HitEllipse(e)
-
-				assert.Equal(t, ok, found, fmt.Sprintf("%s → %s: ", r, e))
-				geomtest.AssertPoint(t, hit.Point, expected.Point, fmt.Sprintf("%s → %s: ", r, e))
-				geomtest.AssertVector(t, hit.Normal, expected.Normal, fmt.Sprintf("%s → %s: ", r, e))
-				geomtest.AssertNumber(t, hit.Fraction, expected.Fraction*1000, fmt.Sprintf("%s → %s: ", r, e))
-			}
-		}
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through, turned := Ry(Pt(-10.0, tenth), Vec(1.0, 0.0)), Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0.3)
-
-		assert.Allocates(t, func() {
-			_, sinkBool = through.HitEllipse(turned)
 		}, 0)
 	})
 }

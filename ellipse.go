@@ -19,8 +19,10 @@ import (
 // For integer T a turned ellipse is measured and compared at no less than the tolerance of float64,
 // since its frame places no lattice points.
 //
-// The ellipse has no vertices, and no Intersects method for a shape but Segment: the package
-// functions test it against any other, and Polygon and RegularPolygon give its outline.
+// The ellipse has no vertices; Polygon and RegularPolygon give its outline. It meets a Circle, a
+// Capsule, a path and the outlines exactly, and a Sector or another Ellipse, and a Circle, a
+// Capsule or a Sector holding it or held by it, on the supports to within the tolerance, and so is
+// it held by a Polygon that is not convex or a RegularPolygon of a zero semi-axis.
 type Ellipse[T Number] struct {
 	Center Point[T] `json:",embed"`
 	Radius Size[T]  `json:",embed"`
@@ -308,19 +310,210 @@ func (e Ellipse[T]) Contains(point Point[T]) bool {
 	return e.DistanceSquaredTo(point) == 0
 }
 
+// ContainsCircle reports whether the circle lies entirely in the ellipse, to within the tolerance:
+// a circle touching the ellipse from inside may answer either way.
+func (e Ellipse[T]) ContainsCircle(circle Circle[T]) bool {
+	return contain[T](e, circle)
+}
+
+// ContainsEllipse reports whether the given ellipse lies entirely in this one, to within the
+// tolerance: one touching this one from inside may answer either way, and one Equal to it lies in
+// it.
+func (e Ellipse[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	return contain[T](e, ellipse)
+}
+
+// ContainsCapsule reports whether the capsule lies entirely in the ellipse, to within the
+// tolerance: a capsule touching the ellipse from inside may answer either way.
+func (e Ellipse[T]) ContainsCapsule(capsule Capsule[T]) bool {
+	return contain[T](e, capsule)
+}
+
+// ContainsSector reports whether the sector lies entirely in the ellipse, to within the tolerance:
+// a sector touching the ellipse from inside may answer either way.
+func (e Ellipse[T]) ContainsSector(sector Sector[T]) bool {
+	return contain[T](e, sector)
+}
+
+// ContainsSegment reports whether the segment lies entirely in the ellipse.
+func (e Ellipse[T]) ContainsSegment(segment Segment[T]) bool {
+	return e.Contains(segment.Start) && e.Contains(segment.End)
+}
+
+// ContainsPolyline reports whether the path lies entirely in the ellipse, false for an empty one.
+func (e Ellipse[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	return e.containsEvery(polyline.Points)
+}
+
+// ContainsPolygon reports whether the polygon lies entirely in the ellipse.
+func (e Ellipse[T]) ContainsPolygon(polygon Polygon[T]) bool {
+	return e.containsEvery(polygon.Points)
+}
+
+// ContainsRectangle reports whether the rectangle lies entirely in the ellipse.
+func (e Ellipse[T]) ContainsRectangle(rectangle Rectangle[T]) bool {
+	corners := rectangle.corners()
+
+	return e.containsEvery(corners[:])
+}
+
+// ContainsRegularPolygon reports whether the regular polygon lies entirely in the ellipse.
+func (e Ellipse[T]) ContainsRegularPolygon(polygon RegularPolygon[T]) bool {
+	for vertex := range polygon.Vertices() {
+		if !e.Contains(vertex) {
+			return false
+		}
+	}
+
+	return !polygon.IsEmpty()
+}
+
+// ContainsBox reports whether the box lies entirely in the ellipse.
+func (e Ellipse[T]) ContainsBox(box Box[T]) bool {
+	corners := box.corners()
+
+	return e.containsEvery(corners[:])
+}
+
+// IntersectsCircle reports whether the ellipse and the circle share a point.
+func (e Ellipse[T]) IntersectsCircle(circle Circle[T]) bool {
+	return circle.IntersectsEllipse(e)
+}
+
+// IntersectsEllipse reports whether the ellipses share a point, to within the tolerance: two
+// touching may answer either way.
+func (e Ellipse[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return intersect[T](e, ellipse)
+}
+
+// IntersectsCapsule reports whether the ellipse and the capsule share a point.
+func (e Ellipse[T]) IntersectsCapsule(capsule Capsule[T]) bool {
+	return capsule.containsSquared(e.distanceSquaredToSegment(capsule.Segment), e.Bounds().magnitude())
+}
+
+// IntersectsSector reports whether the ellipse and the sector share a point, to within the
+// tolerance: a sector touching the ellipse may answer either way.
+func (e Ellipse[T]) IntersectsSector(sector Sector[T]) bool {
+	return intersect[T](e, sector)
+}
+
 // IntersectsSegment reports whether the ellipse and the segment share a point.
 func (e Ellipse[T]) IntersectsSegment(segment Segment[T]) bool {
-	return segment.IntersectsEllipse(e)
+	return e.Contains(segment.Start) || !e.IntersectionSegment(segment).IsEmpty()
 }
 
 // IntersectsRay reports whether the ellipse and the ray share a point.
 func (e Ellipse[T]) IntersectsRay(ray Ray[T]) bool {
-	return ray.IntersectsEllipse(e)
+	return e.IntersectsSegment(ray.reach(e.minMax()))
 }
 
 // IntersectsLine reports whether the ellipse and the line share a point.
 func (e Ellipse[T]) IntersectsLine(line Line[T]) bool {
-	return line.IntersectsEllipse(e)
+	return e.IntersectsSegment(line.span(e.minMax()))
+}
+
+// IntersectsPolyline reports whether the ellipse and the path share a point.
+func (e Ellipse[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	a1, b1 := e.minMax()
+	a2, b2 := minMaxOf(polyline.Points)
+
+	return overlaps(a1, b1, a2, b2) && polyline.anyEdge(e.IntersectsSegment)
+}
+
+// IntersectsPolygon reports whether the ellipse and the polygon share a point.
+func (e Ellipse[T]) IntersectsPolygon(polygon Polygon[T]) bool {
+	if polygon.IsEmpty() {
+		return false
+	}
+
+	a1, b1 := e.minMax()
+	a2, b2 := polygon.minMax()
+
+	if !overlaps(a1, b1, a2, b2) {
+		return false
+	}
+
+	if polygon.containsWithin(e.Center, a2, b2) {
+		return true
+	}
+
+	for edge := range polygon.Edges() {
+		if e.IntersectsSegment(edge) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// IntersectsRectangle reports whether the ellipse and the rectangle share a point.
+func (e Ellipse[T]) IntersectsRectangle(rectangle Rectangle[T]) bool {
+	a1, b1 := e.minMax()
+	a2, b2 := rectangle.minMax()
+
+	if !overlaps(a1, b1, a2, b2) {
+		return false
+	}
+
+	if rectangle.containsWithin(e.Center, a2, b2) {
+		return true
+	}
+
+	for edge := range rectangle.Edges() {
+		if e.IntersectsSegment(edge) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// IntersectsRegularPolygon reports whether the ellipse and the regular polygon share a point.
+func (e Ellipse[T]) IntersectsRegularPolygon(polygon RegularPolygon[T]) bool {
+	if polygon.IsEmpty() {
+		return false
+	}
+
+	a1, b1 := e.minMax()
+	a2, b2 := polygon.minMax()
+
+	if !overlaps(a1, b1, a2, b2) {
+		return false
+	}
+
+	if polygon.containsWithin(e.Center, a2, b2) {
+		return true
+	}
+
+	for edge := range polygon.Edges() {
+		if e.IntersectsSegment(edge) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// IntersectsBox reports whether the ellipse and the box share a point.
+func (e Ellipse[T]) IntersectsBox(box Box[T]) bool {
+	a1, b1 := e.minMax()
+	a2, b2 := box.Min, box.Max
+
+	if !overlaps(a1, b1, a2, b2) {
+		return false
+	}
+
+	if box.Contains(e.Center) {
+		return true
+	}
+
+	for edge := range box.Edges() {
+		if e.IntersectsSegment(edge) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // IntersectionSegment returns the points where the segment crosses the boundary, from Start to End:
@@ -328,19 +521,132 @@ func (e Ellipse[T]) IntersectsLine(line Line[T]) bool {
 // misses. A segment entirely inside crosses no boundary, so it gives none while IntersectsSegment
 // holds.
 func (e Ellipse[T]) IntersectionSegment(segment Segment[T]) Pair[Point[T]] {
-	return segment.IntersectionEllipse(e)
+	fractions, n := e.fractions(segment)
+
+	return segment.pointsAt(fractions[:n]...)
 }
 
 // IntersectionRay returns the points where the ray crosses the boundary, from its Origin on: two
 // where it passes through, one where it is tangent or starts inside, and none where it misses.
 func (e Ellipse[T]) IntersectionRay(ray Ray[T]) Pair[Point[T]] {
-	return ray.IntersectionEllipse(e)
+	return e.IntersectionSegment(ray.reach(e.minMax()))
 }
 
 // IntersectionLine returns the points where the line crosses the boundary, in order along its
 // Vector: two where it passes through, one where it is tangent, and none where it misses.
 func (e Ellipse[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
-	return line.IntersectionEllipse(e)
+	return e.IntersectionSegment(line.span(e.minMax()))
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (e Ellipse[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionEllipse(e)
+}
+
+// CollideCircle returns how the ellipse meets the circle, as Collide does, and false where they do
+// not intersect.
+func (e Ellipse[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
+	return collide[T](e, circle, e.IntersectsCircle(circle))
+}
+
+// CollideEllipse returns how the ellipse meets the given one, as Collide does, and false where they
+// do not intersect.
+func (e Ellipse[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](e, ellipse, e.IntersectsEllipse(ellipse))
+}
+
+// CollideCapsule returns how the ellipse meets the capsule, as Collide does, and false where they
+// do not intersect.
+func (e Ellipse[T]) CollideCapsule(capsule Capsule[T]) (Contact[T], bool) {
+	return collide[T](e, capsule, e.IntersectsCapsule(capsule))
+}
+
+// CollideSector returns how the ellipse meets the sector, as Collide does, and false where they do
+// not intersect.
+func (e Ellipse[T]) CollideSector(sector Sector[T]) (Contact[T], bool) {
+	return collide[T](e, sector, e.IntersectsSector(sector))
+}
+
+// CollideSegment returns how the ellipse meets the segment, as Collide does, and false where they
+// do not intersect.
+func (e Ellipse[T]) CollideSegment(segment Segment[T]) (Contact[T], bool) {
+	return collide[T](e, segment, e.IntersectsSegment(segment))
+}
+
+// CollidePolygon returns how the ellipse meets the polygon, as Collide does, and false where they
+// do not intersect.
+func (e Ellipse[T]) CollidePolygon(polygon Polygon[T]) (Contact[T], bool) {
+	return collide[T](e, polygon, e.IntersectsPolygon(polygon))
+}
+
+// CollideRectangle returns how the ellipse meets the rectangle, as Collide does, and false where
+// they do not intersect.
+func (e Ellipse[T]) CollideRectangle(rectangle Rectangle[T]) (Contact[T], bool) {
+	return collide[T](e, rectangle, e.IntersectsRectangle(rectangle))
+}
+
+// CollideRegularPolygon returns how the ellipse meets the regular polygon, as Collide does, and
+// false where they do not intersect.
+func (e Ellipse[T]) CollideRegularPolygon(polygon RegularPolygon[T]) (Contact[T], bool) {
+	return collide[T](e, polygon, e.IntersectsRegularPolygon(polygon))
+}
+
+// CollideBox returns how the ellipse meets the box, as Collide does, and false where they do
+// not intersect.
+func (e Ellipse[T]) CollideBox(box Box[T]) (Contact[T], bool) {
+	return collide[T](e, box, e.IntersectsBox(box))
+}
+
+// containsEvery reports whether every point lies in the ellipse, and false for none, as of an empty
+// polygon. The ellipse is convex, so it holds the outline of the points where it holds them.
+func (e Ellipse[T]) containsEvery(points []Point[T]) bool {
+	for _, point := range points {
+		if !e.Contains(point) {
+			return false
+		}
+	}
+
+	return len(points) > 0
+}
+
+// distanceSquaredToSegment returns the squared distance between the ellipse and the segment, zero
+// where they share a point. The nearest points of the two are either an end of the segment and its
+// foot on the ellipse, or a point within the segment facing a point of the ellipse along a normal
+// of the segment, which is where the ellipse runs parallel to it: its support along that normal.
+func (e Ellipse[T]) distanceSquaredToSegment(segment Segment[T]) float64 {
+	if segment.IntersectsEllipse(e) {
+		return 0
+	}
+
+	line := segment.Float()
+	normal := line.Normal()
+
+	return min(e.DistanceSquaredTo(segment.Start), e.DistanceSquaredTo(segment.End), line.DistanceSquaredTo(e.Support(normal)), line.DistanceSquaredTo(e.Support(normal.Negate())))
+}
+
+// withinEdge reports whether the ellipse lies on the inner side of the line of the edge, the side
+// its Normal faces for a positive sense: its support the other way reaches no farther out than the
+// tolerance. An edge of no length bounds nothing.
+func (e Ellipse[T]) withinEdge(edge Segment[T], sense float64) bool {
+	line := edge.Float()
+	outward := line.Normal().Multiply(-sense)
+	if !outward.hasDirection() {
+		return true
+	}
+
+	outward = outward.Normalize()
+
+	return e.Support(outward).Subtract(line.Start).Dot(outward) <= e.epsilon(edge.magnitude())
+}
+
+// withinBounds reports whether the ellipse lies in the aligned box from a to b, its extent on each
+// axis no farther out than the tolerance.
+func (e Ellipse[T]) withinBounds(a, b Point[float64], epsilon float64) bool {
+	center, extent := e.Center.Float(), e.extent()
+
+	return LessOrEqualDelta(a.X, center.X-extent.X, epsilon) && LessOrEqualDelta(a.Y, center.Y-extent.Y, epsilon) &&
+		LessOrEqualDelta(center.X+extent.X, b.X, epsilon) && LessOrEqualDelta(center.Y+extent.Y, b.Y, epsilon)
 }
 
 // nearestLocal returns the nearest point of the ellipse as an offset in the local frame, with the

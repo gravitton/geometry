@@ -886,6 +886,20 @@ func TestRegularPolygon_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestRegularPolygon_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse within", func(t *testing.T) {
+		assert.True(t, RegPol(Pt(0.0, 0.0), SzU(3.0), 6, 0, 0).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching out", func(t *testing.T) {
+		assert.False(t, RegPol(Pt(0.0, 0.0), SzU(2.0), 6, 0, 0).ContainsEllipse(ellipse))
+	})
+	t.Run("a polygon of a zero semi-axis holds only what lies along it", func(t *testing.T) {
+		assert.False(t, RegPol(Pt(0.0, 0.0), Sz(3.0, 0.0), 6, 0, 0).ContainsEllipse(ellipse))
+	})
+}
+
 func TestRegularPolygon_ContainsCapsule(t *testing.T) {
 	diamond := RegPol(Pt(0.0, 0.0), Sz(10.0, 10.0), 4, 0, 0)
 
@@ -1016,6 +1030,16 @@ func TestRegularPolygon_IntersectsCircle(t *testing.T) {
 		for _, rp := range regularPolygonFixtures {
 			for _, c := range circleFixtures {
 				assert.Equal(t, rp.IntersectsCircle(c), c.IntersectsRegularPolygon(rp), fmt.Sprintf("%s → %s: ", rp, c))
+			}
+		}
+	})
+}
+
+func TestRegularPolygon_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsRegularPolygon", func(t *testing.T) {
+		for _, rp := range regularPolygonFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, rp.IntersectsEllipse(e), e.IntersectsRegularPolygon(rp), fmt.Sprintf("%s → %s: ", rp, e))
 			}
 		}
 	})
@@ -1204,6 +1228,10 @@ func TestRegularPolygon_CollideCircle(t *testing.T) {
 	testCollide(t, RegularPolygon[float64].CollideCircle, regularPolygonFixtures, circleFixtures)
 }
 
+func TestRegularPolygon_CollideEllipse(t *testing.T) {
+	testCollide(t, RegularPolygon[float64].CollideEllipse, regularPolygonFixtures, ellipseFixtures)
+}
+
 func TestRegularPolygon_CollideCapsule(t *testing.T) {
 	t.Run("reaching half a unit into the capsule it parts along X, at the ends of the side they share", func(t *testing.T) {
 		contact, ok := RegPol(Pt(0.0, 0.0), Sz(math.Sqrt2, math.Sqrt2), 4, 0, Pi/4).CollideCapsule(Cap(Pt(2.5, -3.0), Pt(2.5, 3.0), 2.0))
@@ -1378,6 +1406,23 @@ func TestRegularPolygon_Circle(t *testing.T) {
 	})
 }
 
+func TestRegularPolygon_Ellipse(t *testing.T) {
+	t.Run("the same center, semi-axes and angle", func(t *testing.T) {
+		geomtest.AssertEllipse(t, RegPol(Pt(1, 2), Sz(10, 4), 6, 0, 0).Ellipse(), Ell(Pt(1, 2), Sz(10, 4), 0))
+		geomtest.AssertEllipse(t, RegPol(Pt(1.0, 2.0), Sz(10.0, 4.0), 6, 1.0, 0).Ellipse(), Ell(Pt(1.0, 2.0), Sz(10.0, 4.0), 1.0))
+	})
+	t.Run("every vertex lies on it", func(t *testing.T) {
+		rp := RegPol(Pt(-3.5, 0.25), Sz(2.0, 3.0), 5, Pi/7, 0)
+
+		for vertex := range rp.Vertices() {
+			geomtest.AssertNumber(t, rp.Ellipse().DistanceTo(vertex), 0.0, fmt.Sprintf("%s: ", vertex))
+		}
+	})
+	t.Run("an empty polygon still names its ellipse", func(t *testing.T) {
+		geomtest.AssertEllipse(t, RegPol(Pt(1, 2), Sz(10, 4), 0, 0, 0).Ellipse(), Ell(Pt(1, 2), Sz(10, 4), 0))
+	})
+}
+
 func TestRegularPolygon_Polygon(t *testing.T) {
 	rp := RegPol(Pt(0.0, 0.0), Sz(1.0, 1.0), 5, 0, 0)
 	p := rp.Polygon()
@@ -1405,23 +1450,6 @@ func TestRegularPolygon_Polygon(t *testing.T) {
 	t.Run("fewer than one side is the zero polygon", func(t *testing.T) {
 		assert.Zero(t, RegPol(Pt(0, 0), Sz(1, 1), 0, 0, 0).Polygon())
 		assert.Zero(t, RegPol(Pt(0.0, 0.0), Sz(1.0, 1.0), -3, 0, 0).Polygon())
-	})
-}
-
-func TestRegularPolygon_Ellipse(t *testing.T) {
-	t.Run("the same center, semi-axes and angle", func(t *testing.T) {
-		geomtest.AssertEllipse(t, RegPol(Pt(1, 2), Sz(10, 4), 6, 0, 0).Ellipse(), Ell(Pt(1, 2), Sz(10, 4), 0))
-		geomtest.AssertEllipse(t, RegPol(Pt(1.0, 2.0), Sz(10.0, 4.0), 6, 1.0, 0).Ellipse(), Ell(Pt(1.0, 2.0), Sz(10.0, 4.0), 1.0))
-	})
-	t.Run("every vertex lies on it", func(t *testing.T) {
-		rp := RegPol(Pt(-3.5, 0.25), Sz(2.0, 3.0), 5, Pi/7, 0)
-
-		for vertex := range rp.Vertices() {
-			geomtest.AssertNumber(t, rp.Ellipse().DistanceTo(vertex), 0.0, fmt.Sprintf("%s: ", vertex))
-		}
-	})
-	t.Run("an empty polygon still names its ellipse", func(t *testing.T) {
-		geomtest.AssertEllipse(t, RegPol(Pt(1, 2), Sz(10, 4), 0, 0, 0).Ellipse(), Ell(Pt(1, 2), Sz(10, 4), 0))
 	})
 }
 

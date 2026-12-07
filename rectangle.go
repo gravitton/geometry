@@ -466,6 +466,15 @@ func (r Rectangle[T]) ContainsCircle(circle Circle[T]) bool {
 	return r.walk(circle.Center).clears(circle)
 }
 
+// ContainsEllipse reports whether the ellipse lies entirely in the rectangle.
+func (r Rectangle[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	a, b := r.localMinMax()
+	low, high := r.minMax()
+	local := Ellipse[float64]{Center: r.localOffset(ellipse.Center).Point(), Radius: ellipse.Radius.Float(), Angle: ellipse.Angle - r.Angle}
+
+	return local.withinBounds(a.Float().Point(), b.Float().Point(), ellipse.epsilon(max(low.magnitude(), high.magnitude())))
+}
+
 // ContainsCapsule reports whether the capsule lies entirely in the rectangle.
 func (r Rectangle[T]) ContainsCapsule(capsule Capsule[T]) bool {
 	return r.ContainsCircle(Circle[T]{capsule.Segment.Start, capsule.Radius}) && r.ContainsCircle(Circle[T]{capsule.Segment.End, capsule.Radius})
@@ -557,6 +566,11 @@ func (r Rectangle[T]) ContainsBox(box Box[T]) bool {
 // IntersectsCircle reports whether the rectangle and the circle share a point.
 func (r Rectangle[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsRectangle(r)
+}
+
+// IntersectsEllipse reports whether the rectangle and the ellipse share a point.
+func (r Rectangle[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsRectangle(r)
 }
 
 // IntersectsCapsule reports whether the rectangle and the capsule share a point.
@@ -700,6 +714,12 @@ func (r Rectangle[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideRectangle(r)
 
 	return contact.reverseCircle(circle), ok
+}
+
+// CollideEllipse returns how the rectangle meets the ellipse, as Collide does, and false where they
+// do not intersect.
+func (r Rectangle[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](r, ellipse, r.IntersectsEllipse(ellipse))
 }
 
 // CollideCapsule returns how the rectangle meets the capsule, as Collide does, and false where they

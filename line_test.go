@@ -468,6 +468,16 @@ func TestLine_IntersectsCircle(t *testing.T) {
 	})
 }
 
+func TestLine_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsLine", func(t *testing.T) {
+		for _, l := range lineFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, l.IntersectsEllipse(e), e.IntersectsLine(l), fmt.Sprintf("%s → %s: ", l, e))
+			}
+		}
+	})
+}
+
 func TestLine_IntersectsCapsule(t *testing.T) {
 	t.Run("mirrors Capsule.IntersectsLine", func(t *testing.T) {
 		for _, shape := range lineFixtures {
@@ -647,30 +657,21 @@ func TestLine_IntersectsBox(t *testing.T) {
 	})
 }
 
-func TestLine_IntersectsEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through, whichever way it runs", func(t *testing.T) {
-		assert.True(t, Ln(Pt(-8.0, 0.0), Vec(1.0, 0.0)).IntersectsEllipse(ellipse))
-		assert.True(t, Ln(Pt(-8.0, 0.0), Vec(-1.0, 0.0)).IntersectsEllipse(ellipse))
-	})
-	t.Run("passing by", func(t *testing.T) {
-		assert.False(t, Ln(Pt(-8.0, 3.0), Vec(1.0, 0.0)).IntersectsEllipse(ellipse))
-	})
-	t.Run("matches IntersectsCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, l := range lineFixtures {
-			for _, c := range circleFixtures {
-				assert.Equal(t, l.IntersectsEllipse(c.Ellipse()), l.IntersectsCircle(c), fmt.Sprintf("%s → %s: ", l, c))
-			}
-		}
-	})
-}
-
 func TestLine_IntersectionCircle(t *testing.T) {
 	t.Run("matches Circle.IntersectionLine", func(t *testing.T) {
 		for _, l := range lineFixtures {
 			for _, c := range circleFixtures {
 				geomtest.AssertVertices(t, l.IntersectionCircle(c).AppendTo(nil), c.IntersectionLine(l).AppendTo(nil), fmt.Sprintf("%s → %s: ", l, c))
+			}
+		}
+	})
+}
+
+func TestLine_IntersectionEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectionLine", func(t *testing.T) {
+		for _, l := range lineFixtures {
+			for _, e := range ellipseFixtures {
+				geomtest.AssertVertices(t, l.IntersectionEllipse(e).AppendTo(nil), e.IntersectionLine(l).AppendTo(nil), fmt.Sprintf("%s → %s: ", l, e))
 			}
 		}
 	})
@@ -1020,29 +1021,6 @@ func TestLine_IntersectionBox(t *testing.T) {
 	})
 }
 
-func TestLine_IntersectionEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives both crossings along the direction", func(t *testing.T) {
-		geomtest.AssertVertices(t, Ln(Pt(-8.0, 0.0), Vec(-1.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(4.0, 0.0), Pt(-4.0, 0.0)})
-		geomtest.AssertVertices(t, Ln(Pt(9.0, 2.0), Vec(1.0, 0.0)).IntersectionEllipse(ellipse).AppendTo(nil), []Point[float64]{Pt(0.0, 2.0)})
-	})
-	t.Run("matches IntersectionCircle on the circle's Ellipse", func(t *testing.T) {
-		for _, l := range lineFixtures {
-			for _, c := range circleFixtures {
-				geomtest.AssertVertices(t, l.IntersectionEllipse(c.Ellipse()).AppendTo(nil), l.IntersectionCircle(c).AppendTo(nil), fmt.Sprintf("%s → %s: ", l, c))
-			}
-		}
-	})
-	t.Run("every point lies on the line and the boundary, and exists where IntersectsEllipse holds", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, l := range lineFixtures {
-				assertEllipseCrossings(t, l, l.IntersectionEllipse(e).AppendTo(nil), l.IntersectsEllipse(e), e, fmt.Sprintf("%s → %s: ", l, e))
-			}
-		}
-	})
-}
-
 func TestLine_ClipCircle(t *testing.T) {
 	circle := Circ(Pt(0, 0), 5)
 
@@ -1070,6 +1048,33 @@ func TestLine_ClipCircle(t *testing.T) {
 		for _, l := range lineFixtures {
 			for _, c := range circleFixtures {
 				assertClipped(t, l, partsOf(l.ClipCircle(c)), l.IntersectsCircle(c), c.ContainsSegment, fmt.Sprintf("%s → %s: ", l, c))
+			}
+		}
+	})
+}
+
+func TestLine_ClipEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("passing through gives the chord along the direction", func(t *testing.T) {
+		geomtest.AssertSegments(t, partsOf(Ln(Pt(0.0, 0.0), Vec(0.0, -1.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 2.0), Pt(0.0, -2.0))})
+	})
+	t.Run("passing by gives none", func(t *testing.T) {
+		assert.Nil(t, partsOf(Ln(Pt(-8.0, 3.0), Vec(1.0, 0.0)).ClipEllipse(ellipse)))
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		through := Ln(Pt(-8.0, 0.0), Vec(1.0, 0.0))
+
+		assert.Allocates(t, func() {
+			_, sinkBool = through.ClipEllipse(ellipse)
+		}, 0)
+	})
+	t.Run("over the fixtures", func(t *testing.T) {
+		for _, e := range ellipseFixtures {
+			for _, l := range lineFixtures {
+				assertClipped(t, l, partsOf(l.ClipEllipse(e)), l.IntersectsEllipse(e), func(part Segment[float64]) bool {
+					return e.Contains(part.Start) && e.Contains(part.End)
+				}, fmt.Sprintf("%s → %s: ", l, e))
 			}
 		}
 	})
@@ -1244,33 +1249,6 @@ func TestLine_ClipBox(t *testing.T) {
 		assert.Allocates(t, func() {
 			_, sinkBool = through.ClipBox(box)
 		}, 0)
-	})
-}
-
-func TestLine_ClipEllipse(t *testing.T) {
-	ellipse := Ell(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
-
-	t.Run("passing through gives the chord along the direction", func(t *testing.T) {
-		geomtest.AssertSegments(t, partsOf(Ln(Pt(0.0, 0.0), Vec(0.0, -1.0)).ClipEllipse(ellipse)), []Segment[float64]{Seg(Pt(0.0, 2.0), Pt(0.0, -2.0))})
-	})
-	t.Run("passing by gives none", func(t *testing.T) {
-		assert.Nil(t, partsOf(Ln(Pt(-8.0, 3.0), Vec(1.0, 0.0)).ClipEllipse(ellipse)))
-	})
-	t.Run("allocates nothing", func(t *testing.T) {
-		through := Ln(Pt(-8.0, 0.0), Vec(1.0, 0.0))
-
-		assert.Allocates(t, func() {
-			_, sinkBool = through.ClipEllipse(ellipse)
-		}, 0)
-	})
-	t.Run("over the fixtures", func(t *testing.T) {
-		for _, e := range ellipseFixtures {
-			for _, l := range lineFixtures {
-				assertClipped(t, l, partsOf(l.ClipEllipse(e)), l.IntersectsEllipse(e), func(part Segment[float64]) bool {
-					return e.Contains(part.Start) && e.Contains(part.End)
-				}, fmt.Sprintf("%s → %s: ", l, e))
-			}
-		}
 	})
 }
 

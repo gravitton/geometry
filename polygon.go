@@ -710,6 +710,25 @@ func (p Polygon[T]) ContainsCircle(circle Circle[T]) bool {
 	return p.walk(circle.Center).clears(circle)
 }
 
+// ContainsEllipse reports whether the ellipse lies entirely in the polygon. A polygon that is not
+// convex, or encloses no area, holds it to within the tolerance: an ellipse touching it from inside
+// may answer either way.
+func (p Polygon[T]) ContainsEllipse(ellipse Ellipse[T]) bool {
+	twiceArea := p.twiceArea()
+	if twiceArea == 0 || !p.IsConvex() {
+		return contain[T](p, ellipse)
+	}
+
+	sense := math.Copysign(1, twiceArea)
+	for edge := range p.Edges() {
+		if !ellipse.withinEdge(edge, sense) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // ContainsCapsule reports whether the capsule lies entirely in the polygon. The polygon is taken to
 // be simple: a self-intersecting one is left wherever its edges cross.
 func (p Polygon[T]) ContainsCapsule(capsule Capsule[T]) bool {
@@ -848,6 +867,11 @@ func (p Polygon[T]) ContainsBox(box Box[T]) bool {
 // IntersectsCircle reports whether the polygon and the circle share a point.
 func (p Polygon[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsPolygon(p)
+}
+
+// IntersectsEllipse reports whether the polygon and the ellipse share a point.
+func (p Polygon[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsPolygon(p)
 }
 
 // IntersectsCapsule reports whether the polygon and the capsule share a point.
@@ -1038,6 +1062,12 @@ func (p Polygon[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
 // not intersect.
 func (p Polygon[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	return collide[T](p, circle, p.IntersectsCircle(circle))
+}
+
+// CollideEllipse returns how the polygon meets the ellipse, as Collide does, and false where they
+// do not intersect.
+func (p Polygon[T]) CollideEllipse(ellipse Ellipse[T]) (Contact[T], bool) {
+	return collide[T](p, ellipse, p.IntersectsEllipse(ellipse))
 }
 
 // CollideCapsule returns how the polygon meets the capsule, as Collide does, and false where they

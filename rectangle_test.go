@@ -1024,6 +1024,22 @@ func TestRectangle_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestRectangle_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse touching every side from within counts", func(t *testing.T) {
+		assert.True(t, Rect(Pt(0.0, 0.0), Sz(4.0, 2.0), 0).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse turned with the rectangle", func(t *testing.T) {
+		assert.True(t, Rect(Pt(0.0, 0.0), Sz(4.0, 2.0), Pi/6).ContainsEllipse(ellipse.Rotate(Pi/6)))
+		assert.False(t, Rect(Pt(0.0, 0.0), Sz(4.0, 2.0), Pi/4).ContainsEllipse(ellipse))
+	})
+	t.Run("int holds an ellipse touching every side", func(t *testing.T) {
+		assert.True(t, Rect(Pt(0, 0), Sz(8, 4), 0).ContainsEllipse(Ell(Pt(0, 0), Sz(4, 2), 0)))
+		assert.False(t, Rect(Pt(0, 0), Sz(8, 4), 0).ContainsEllipse(Ell(Pt(1, 0), Sz(4, 2), 0)))
+	})
+}
+
 func TestRectangle_ContainsCapsule(t *testing.T) {
 	rectangle := Rect(Pt(0.0, 0.0), Sz(10.0, 4.0), 0)
 
@@ -1162,6 +1178,16 @@ func TestRectangle_IntersectsCircle(t *testing.T) {
 		for _, r := range rectFixtures {
 			for _, c := range circleFixtures {
 				assert.Equal(t, r.IntersectsCircle(c), c.IntersectsRectangle(r), fmt.Sprintf("%s → %s: ", r, c))
+			}
+		}
+	})
+}
+
+func TestRectangle_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsRectangle", func(t *testing.T) {
+		for _, r := range rectFixtures {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, r.IntersectsEllipse(e), e.IntersectsRectangle(r), fmt.Sprintf("%s → %s: ", r, e))
 			}
 		}
 	})
@@ -1446,6 +1472,10 @@ func TestRectangle_CollideCircle(t *testing.T) {
 	})
 	testCollide(t, Rectangle[float64].CollideCircle, rectFixtures, circleFixtures)
 	testCollideExact(t, rectFixtures, circleFixtures)
+}
+
+func TestRectangle_CollideEllipse(t *testing.T) {
+	testCollide(t, Rectangle[float64].CollideEllipse, rectFixtures, ellipseFixtures)
 }
 
 func TestRectangle_CollideCapsule(t *testing.T) {

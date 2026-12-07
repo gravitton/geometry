@@ -2,20 +2,21 @@ package geom
 
 import "math"
 
-// Shape is a bounded region: Circle, Capsule, Sector, Segment, Polygon, Rectangle, RegularPolygon,
-// Box and Ellipse. Bounds is the axis-aligned bounding box, Contains is closed, DistanceTo is zero
-// exactly where Contains holds and DistanceSquaredTo is its square, Nearest is the point DistanceTo
-// measures to, the point itself inside, and Support is a point farthest along a direction of any
-// length.
+// Shape is a bounded region: Circle, Ellipse, Capsule, Sector, Segment, Polygon, Rectangle,
+// RegularPolygon and Box. Bounds is the axis-aligned bounding box, Contains is closed, DistanceTo
+// is zero exactly where Contains holds and DistanceSquaredTo is its square, Nearest is the point
+// DistanceTo measures to, the point itself inside, and Support is a point farthest along a
+// direction of any length.
 //
 // Contains, Intersects, Distance, Nearest, Collide and Sweep take any two shapes, and Raycast a ray
-// and one. A pair of this package's kinds with a named method is decided by it, and Intersects,
-// Distance and Nearest take a Circle against any other shape by the distance of that shape to its
-// center. Any other pair, an Ellipse or a shape of another package among them, is known by its
-// Support, which sees a shape as convex, so a non-convex Polygon, and an integer RegularPolygon its
-// rounding dented, is taken edge by edge and a Sector past half a turn as its two halves. Such a
-// pair is measured in float64, two shapes touching within the tolerance may answer either way, and
-// for an integer T only outlines meeting on the lattice touch. An empty polygon, here and in the
+// and one. Contains, Intersects and Collide decide a pair of this package's kinds by the method of
+// the first naming the second, and Intersects, Distance and Nearest take a Circle against any other
+// shape by the distance of that shape to its center. A shape of another package, and what no named
+// method measures in closed form, is known by its Support, which sees a shape as convex, so a
+// non-convex Polygon, and an integer RegularPolygon its rounding dented, is taken edge by edge and
+// a Sector past half a turn as its two halves. Such a pair is measured in float64, two shapes
+// touching within the tolerance may answer either way, and for an integer T only outlines meeting
+// on the lattice touch. An empty polygon, here and in the
 // functions that take shapes, is a Polygon or a RegularPolygon of no vertices.
 //
 // The functions take the shapes as type parameters, so a shape of this package given as its own
@@ -92,9 +93,10 @@ func Nearest[T Number, A, B Shape[T]](a A, b B) (Point[T], Point[T]) {
 // Contains reports whether the inner shape lies entirely in the outer one, and false where either
 // is an empty polygon.
 //
-// Where the outer shape is a kind of this package with a Contains method naming the kind of the
-// inner one, it decides. Any other pair, an Ellipse or a shape of another package on either side,
-// is decided by the supports, so a shape touching the other from inside may answer either way. A
+// Where both shapes are kinds of this package, the Contains method of the outer naming the inner
+// decides. A shape of another package on either side is decided by the supports, as are the pairs
+// the Ellipse methods name as within the tolerance, so a shape touching the other from inside may
+// answer either way. A
 // round shape that nears the boundary of the other all the way round is taken not to lie in it: an
 // Ellipse holds one Equal to it, but not one a little smaller or the same ellipse turned by a half
 // turn, and shapes clear of each other by a small part of their size are decided correctly. A shape
@@ -102,6 +104,8 @@ func Nearest[T Number, A, B Shape[T]](a A, b B) (Point[T], Point[T]) {
 func Contains[T Number, A, B Shape[T]](outer A, inner B) bool {
 	switch kind := any(outer).(type) {
 	case Circle[T]:
+		return containsKinds[T](kind, inner)
+	case Ellipse[T]:
 		return containsKinds[T](kind, inner)
 	case Capsule[T]:
 		return containsKinds[T](kind, inner)
@@ -128,6 +132,8 @@ func Contains[T Number, A, B Shape[T]](outer A, inner B) bool {
 func Intersects[T Number, A, B Shape[T]](a A, b B) bool {
 	switch kind := any(a).(type) {
 	case Circle[T]:
+		return intersectsKinds[T](kind, b)
+	case Ellipse[T]:
 		return intersectsKinds[T](kind, b)
 	case Capsule[T]:
 		return intersectsKinds[T](kind, b)
@@ -174,6 +180,8 @@ func Collide[T Number, A, B Shape[T]](a A, b B) (Contact[T], bool) {
 	switch kind := any(a).(type) {
 	case Circle[T]:
 		return collideKinds[T](kind, b)
+	case Ellipse[T]:
+		return collideKinds[T](kind, b)
 	case Capsule[T]:
 		return collideKinds[T](kind, b)
 	case Sector[T]:
@@ -218,6 +226,8 @@ func Raycast[T Number, S Shape[T]](ray Ray[T], shape S) (Hit[T], bool) {
 	switch kind := any(shape).(type) {
 	case Circle[T]:
 		return ray.HitCircle(kind)
+	case Ellipse[T]:
+		return ray.HitEllipse(kind)
 	case Capsule[T]:
 		return ray.HitCapsule(kind)
 	case Sector[T]:
@@ -232,8 +242,6 @@ func Raycast[T Number, S Shape[T]](ray Ray[T], shape S) (Hit[T], bool) {
 		return ray.HitRegularPolygon(kind)
 	case Box[T]:
 		return ray.HitBox(kind)
-	case Ellipse[T]:
-		return ray.HitEllipse(kind)
 	}
 
 	if shape.Contains(ray.Origin) {

@@ -10,8 +10,8 @@
 // # Types
 //
 //   - Values: [Point], [Vector], [Size], [Padding] and the affine [Matrix].
-//   - Shapes: [Circle], [Capsule], [Sector], [Segment], [Polygon], [Rectangle] (which may be turned
-//     by an angle), [RegularPolygon], the axis-aligned [Box] and [Ellipse]. Each is a [Shape].
+//   - Shapes: [Circle], [Ellipse], [Capsule], [Sector], [Segment], [Polygon], [Rectangle] (which may
+//     be turned by an angle), [RegularPolygon] and the axis-aligned [Box]. Each is a [Shape].
 //   - Paths without an inside: [Ray], [Line], [Polyline], [Arc] and the curves [QuadraticBezier]
 //     and [CubicBezier], which are measured through the Polyline they flatten to.
 //   - Results: [Hit], [Contact] and [Pair].

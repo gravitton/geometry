@@ -244,6 +244,11 @@ func (p Polyline[T]) IntersectsCircle(circle Circle[T]) bool {
 	return circle.IntersectsPolyline(p)
 }
 
+// IntersectsEllipse reports whether the path and the ellipse share a point.
+func (p Polyline[T]) IntersectsEllipse(ellipse Ellipse[T]) bool {
+	return ellipse.IntersectsPolyline(p)
+}
+
 // IntersectsCapsule reports whether the path and the capsule share a point.
 func (p Polyline[T]) IntersectsCapsule(capsule Capsule[T]) bool {
 	return capsule.IntersectsPolyline(p)
@@ -319,6 +324,20 @@ func (p Polyline[T]) IntersectionCircle(circle Circle[T]) []Point[T] {
 func (p Polyline[T]) AppendIntersectionCircle(dst []Point[T], circle Circle[T]) []Point[T] {
 	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
 		return edge.IntersectionCircle(circle).AppendTo(dst)
+	})
+}
+
+// IntersectionEllipse returns the points where the path crosses the boundary of the ellipse, in
+// order along the path.
+func (p Polyline[T]) IntersectionEllipse(ellipse Ellipse[T]) []Point[T] {
+	return p.AppendIntersectionEllipse(nil, ellipse)
+}
+
+// AppendIntersectionEllipse appends the points of IntersectionEllipse(ellipse) to dst and returns
+// the extended slice.
+func (p Polyline[T]) AppendIntersectionEllipse(dst []Point[T], ellipse Ellipse[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionEllipse(ellipse).AppendTo(dst)
 	})
 }
 

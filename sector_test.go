@@ -391,6 +391,17 @@ func TestSector_ContainsCircle(t *testing.T) {
 	})
 }
 
+func TestSector_ContainsEllipse(t *testing.T) {
+	ellipse := Ell(Pt(0.0, 0.0), Sz(2.0, 1.0), 0)
+
+	t.Run("an ellipse well within", func(t *testing.T) {
+		assert.True(t, Sect(Pt(-4.0, 0.0), 7.0, -Pi/4, Pi/2).ContainsEllipse(ellipse))
+	})
+	t.Run("an ellipse reaching past the arc", func(t *testing.T) {
+		assert.False(t, Sect(Pt(-4.0, 0.0), 5.0, -Pi/4, Pi/2).ContainsEllipse(ellipse))
+	})
+}
+
 func TestSector_ContainsCapsule(t *testing.T) {
 	s := quarterSector()
 
@@ -524,6 +535,16 @@ func TestSector_IntersectsCircle(t *testing.T) {
 				assert.Equal(t, sector.IntersectsCircle(circle), circle.IntersectsSector(sector), message)
 				assert.True(t, !sector.Contains(circle.Center) || sector.IntersectsCircle(circle), message)
 				assert.True(t, sector.IntersectsCircle(circle) || sector.DistanceTo(circle.Center) > circle.Radius, message)
+			}
+		}
+	})
+}
+
+func TestSector_IntersectsEllipse(t *testing.T) {
+	t.Run("mirrors Ellipse.IntersectsSector", func(t *testing.T) {
+		for _, s := range sectorFixtures() {
+			for _, e := range ellipseFixtures {
+				assert.Equal(t, s.IntersectsEllipse(e), e.IntersectsSector(s), fmt.Sprintf("%s → %s: ", s, e))
 			}
 		}
 	})
@@ -901,6 +922,10 @@ func TestSector_CollideCircle(t *testing.T) {
 		assertContactPoints(t, contact, Pt(0.5, 0.0))
 	})
 	testCollide(t, Sector[float64].CollideCircle, sectorFixtures(), circleFixtures)
+}
+
+func TestSector_CollideEllipse(t *testing.T) {
+	testCollide(t, Sector[float64].CollideEllipse, sectorFixtures(), ellipseFixtures)
 }
 
 func TestSector_CollideCapsule(t *testing.T) {
