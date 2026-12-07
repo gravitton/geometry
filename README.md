@@ -37,7 +37,7 @@ Generic, cross-platform deterministic 2D geometry: shapes, paths, collisions and
 
 - **Generic** – every type works with any integer or float type, named types included.
 - **Immutable** – every method returns a new value.
-- **Deterministic** – the same bits on amd64 and arm64, trigonometry included.
+- **Deterministic** – the same bits on amd64 and arm64, trigonometry and powers included.
 - **Shapes** – circle, capsule, sector, polygon, rectangle, regular polygon, box and ellipse.
 - **Paths** – segment, ray, line, polyline, arc and Bezier curves.
 - **Collisions** – intersections, containment, raycasts, nearest points, contacts and sweeps.
@@ -577,6 +577,8 @@ geom.InverseLerp(10.0, 20.0, 12.5)                           // 0.25, the ratio 
 geom.Clamp(15.0, 0.0, 10.0)                                  // 10
 geom.Wrap(-1, 0, 8)                                          // 7, a tile index on a row whose ends meet
 geom.Snap(37, 16)                                            // 32, the nearest multiple of the step
+geom.Pow(1.25, -2)                                           // 0.64, a zoom of two notches of the wheel out
+geom.Pow(2, 5)                                               // 32, the tiles across a map of five halvings
 geom.Pt(37, 21).Snap(16)                                     // (32,16), and on points and vectors
 geom.LerpAngle(geom.ToRadians(350), geom.ToRadians(10), 0.5) // across the zero angle, the short way
 ```

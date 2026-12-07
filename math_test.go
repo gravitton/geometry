@@ -414,6 +414,45 @@ func TestSum(t *testing.T) {
 	})
 }
 
+func TestPow(t *testing.T) {
+	t.Run("a whole power multiplies the base", func(t *testing.T) {
+		assert.Equal(t, Pow(2.0, 10), 1024.0)
+		assert.Equal(t, Pow(-2.0, 3), -8.0)
+		assert.Equal(t, Pow(2.0, -2), 0.25)
+	})
+	t.Run("an integer power of an integer is exact", func(t *testing.T) {
+		assert.Equal(t, Pow(2, 10), 1024)
+		assert.Equal(t, Pow(-3, 5), -243)
+		assert.Equal(t, Pow[int64](3, 33), int64(5559060566555523))
+	})
+	t.Run("a negative power of an integer rounds", func(t *testing.T) {
+		assert.Equal(t, Pow(2, -1), 1)
+		assert.Equal(t, Pow(2, -2), 0)
+		assert.Equal(t, Pow(1, -5), 1)
+	})
+	t.Run("a broken power gives the same bits on every architecture", func(t *testing.T) {
+		assert.Equal(t, math.Float64bits(Pow(1.2, 2.5)), uint64(0x3ff93d32bceafc29))
+		assert.Equal(t, math.Float64bits(Pow(0.8, -0.75)), uint64(0x3ff2ea327116b381))
+		assert.Equal(t, math.Float64bits(Pow(1.25, 1.0/3)), uint64(0x3ff13c484138704f))
+	})
+	t.Run("a negative base to a broken power is NaN", func(t *testing.T) {
+		assert.True(t, math.IsNaN(Pow(-2.0, 0.5)))
+	})
+	t.Run("zero to a negative power is infinite", func(t *testing.T) {
+		assert.Equal(t, Pow(0.0, -1), math.Inf(1))
+	})
+	t.Run("an integer zero to a negative power panics", func(t *testing.T) {
+		assert.PanicsWith(t, func() {
+			Pow(0, -1)
+		}, ErrNonFinite)
+	})
+	t.Run("a power and its inverse multiply to one", func(t *testing.T) {
+		for _, y := range []float64{0.25, 1.5, 3, 7.75} {
+			geomtest.AssertNumber(t, Pow(1.2, y)*Pow(1.2, -y), 1.0, fmt.Sprintf("%v: ", y))
+		}
+	})
+}
+
 func TestLerp(t *testing.T) {
 	t.Run("int rounds", func(t *testing.T) {
 		geomtest.AssertNumber(t, Lerp(1, 2, 0.25), 1)
@@ -966,6 +1005,14 @@ func ExampleSnap() {
 	// Output:
 	// 32
 	// 7.5
+}
+
+func ExamplePow() {
+	fmt.Println(Pow(1.25, -2))
+	fmt.Println(Pow(2, 5))
+	// Output:
+	// 0.64
+	// 32
 }
 
 // assertStringAllocation asserts that the String method allocates the string it returns and

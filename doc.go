@@ -92,8 +92,8 @@
 //   - [ErrSingularMatrix] for a singular matrix to [Matrix.Inverse] (check [Matrix.IsInvertible]);
 //   - [ErrNonFinite] for NaN or ±Inf stored into an integer T by [Cast], so through Multiply, Lerp,
 //     Rotate or Transform of an integer value and Int of a float one, an integer [Sector] or [Arc]
-//     with a non-finite Angle or a NaN Sweep, and an integer [RegularPolygon] with a non-finite
-//     Angle or Phase;
+//     with a non-finite Angle or a NaN Sweep, an integer [RegularPolygon] with a non-finite
+//     Angle or Phase, and an integer zero to a negative power by [Pow];
 //   - [ErrUnknownOrientation] for an [Orientation] other than [OrientationFlatTop] or
 //     [OrientationPointyTop] to [RegularPolygonOrientationPhase] and every function built on it;
 //   - [ErrCountMismatch] for a differing vertex count to [Polygon.Lerp], [RegularPolygon.Lerp] and
@@ -106,7 +106,7 @@
 // # Determinism
 //
 // Every product is rounded before it is added, so no fused multiply-add changes the result and the
-// same inputs give the same bits on every architecture, angles and lengths included.
+// same inputs give the same bits on every architecture, angles, lengths and powers included.
 //
 // # Performance
 //

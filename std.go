@@ -243,6 +243,183 @@ func xatan(x float64) float64 {
 	return float64(x*z) + x
 }
 
+// pow returns math.Pow with every product rounded before it is added: the whole part of the
+// power by successive squarings of the fraction of x, the rest through exp and log.
+func pow(x, y float64) float64 {
+	switch {
+	case y == 0 || x == 1:
+		return 1
+	case y == 1:
+		return x
+	case math.IsNaN(x) || math.IsNaN(y):
+		return math.NaN()
+	case x == 0:
+		odd := math.Signbit(x) && isOddInteger(y)
+		switch {
+		case y < 0 && odd:
+			return math.Inf(-1)
+		case y < 0:
+			return math.Inf(1)
+		case odd:
+			return x
+		default:
+			return 0
+		}
+	case math.IsInf(y, 0):
+		switch {
+		case x == -1:
+			return 1
+		case (math.Abs(x) < 1) == math.IsInf(y, 1):
+			return 0
+		default:
+			return math.Inf(1)
+		}
+	case math.IsInf(x, -1):
+		return pow(1/x, -y)
+	case math.IsInf(x, 1) && y < 0:
+		return 0
+	case math.IsInf(x, 1):
+		return math.Inf(1)
+	case y == 0.5:
+		return math.Sqrt(x)
+	case y == -0.5:
+		return 1 / math.Sqrt(x)
+	}
+
+	whole, fraction := math.Modf(math.Abs(y))
+	if fraction != 0 && x < 0 {
+		return math.NaN()
+	}
+	if whole >= 1<<63 {
+		switch {
+		case x == -1:
+			return 1
+		case (math.Abs(x) < 1) == (y > 0):
+			return 0
+		default:
+			return math.Inf(1)
+		}
+	}
+
+	mantissa, exponent := 1.0, 0
+	if fraction != 0 {
+		if fraction > 0.5 {
+			fraction--
+			whole++
+		}
+		mantissa = exp(fraction * log(x))
+	}
+
+	square, squareExponent := math.Frexp(x)
+	for i := int64(whole); i != 0; i >>= 1 {
+		if squareExponent < -1<<12 || 1<<12 < squareExponent {
+			exponent += squareExponent
+
+			break
+		}
+		if i&1 == 1 {
+			mantissa *= square
+			exponent += squareExponent
+		}
+		square = float64(square * square)
+		squareExponent <<= 1
+		if square < 0.5 {
+			square += square
+			squareExponent--
+		}
+	}
+
+	if y < 0 {
+		return math.Ldexp(1/mantissa, -exponent)
+	}
+
+	return math.Ldexp(mantissa, exponent)
+}
+
+// isOddInteger reports whether x is an odd whole number, every float past 2⁵³ being even.
+func isOddInteger(x float64) bool {
+	if math.Abs(x) >= 1<<53 {
+		return false
+	}
+
+	whole, fraction := math.Modf(x)
+
+	return fraction == 0 && int64(whole)&1 == 1
+}
+
+// exp returns math.Exp with every product rounded before it is added: x less the whole multiples of
+// ln 2 nearest it, split in two parts for precision, raised by exponentKernel.
+func exp(x float64) float64 {
+	const (
+		overflow  = 7.09782712893383973096e+02
+		underflow = -7.45133219101941108420e+02
+		nearZero  = 1.0 / (1 << 28)
+	)
+
+	switch {
+	case math.IsNaN(x):
+		return x
+	case x > overflow:
+		return math.Inf(1)
+	case x < underflow:
+		return 0
+	case -nearZero < x && x < nearZero:
+		return 1 + x
+	}
+
+	var k int
+	switch {
+	case x < 0:
+		k = int(float64(math.Log2E*x) - 0.5)
+	case x > 0:
+		k = int(float64(math.Log2E*x) + 0.5)
+	}
+
+	return exponentKernel(x-float64(float64(k)*ln2High), float64(k)*ln2Low, k)
+}
+
+// exponentKernel returns the exponential of high less low, within half of ln 2 of zero, times two to
+// the power k.
+func exponentKernel(high, low float64, k int) float64 {
+	r := high - low
+	t := r * r
+	c := r - float64(t*polynomial(t, expCoefficients[:]))
+	y := 1 - ((low - float64(r*c)/(2-c)) - high)
+
+	return math.Ldexp(y, k)
+}
+
+// log returns math.Log with every product rounded before it is added: the fraction of x between the
+// root of a half and the root of two, by the series of the hyperbolic arctangent, plus its power of
+// two times ln 2 split in two parts.
+func log(x float64) float64 {
+	switch {
+	case math.IsNaN(x) || math.IsInf(x, 1):
+		return x
+	case x < 0:
+		return math.NaN()
+	case x == 0:
+		return math.Inf(-1)
+	}
+
+	fraction, power := math.Frexp(x)
+	if fraction < math.Sqrt2/2 {
+		fraction *= 2
+		power--
+	}
+	f := fraction - 1
+	k := float64(power)
+
+	s := f / (2 + f)
+	s2 := s * s
+	s4 := s2 * s2
+	odd := float64(s2 * polynomial(s4, logOddCoefficients[:]))
+	even := float64(s4 * polynomial(s4, logEvenCoefficients[:]))
+	halfSquare := float64(float64(0.5*f) * f)
+
+	return float64(k*ln2High) - ((halfSquare - (float64(s*(halfSquare+(odd+even))) + float64(k*ln2Low))) - f)
+}
+
 // polynomial returns the value at x of the polynomial of the coefficients, highest power first.
 func polynomial(x float64, coefficients []float64) float64 {
 	var value float64
@@ -252,6 +429,11 @@ func polynomial(x float64, coefficients []float64) float64 {
 
 	return value
 }
+
+const (
+	ln2High = 6.93147180369123816490e-01
+	ln2Low  = 1.90821492927058770002e-10
+)
 
 var (
 	sinCoefficients = [...]float64{
@@ -269,6 +451,24 @@ var (
 		2.48015872888517045348e-5,
 		-1.38888888888730564116e-3,
 		4.16666666666665929218e-2,
+	}
+	expCoefficients = [...]float64{
+		4.13813679705723846039e-08,
+		-1.65339022054652515390e-06,
+		6.61375632143793436117e-05,
+		-2.77777777770155933842e-03,
+		1.66666666666666657415e-01,
+	}
+	logOddCoefficients = [...]float64{
+		1.479819860511658591e-01,
+		1.818357216161805012e-01,
+		2.857142874366239149e-01,
+		6.666666666666735130e-01,
+	}
+	logEvenCoefficients = [...]float64{
+		1.531383769920937332e-01,
+		2.222219843214978396e-01,
+		3.999999999940941908e-01,
 	}
 	atanNumerator = [...]float64{
 		-8.750608600031904122785e-01,

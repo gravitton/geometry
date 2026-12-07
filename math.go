@@ -220,6 +220,13 @@ func Sum[T Number](values []T) T {
 	return Cast[T](total)
 }
 
+// Pow returns x raised to the power y, rounded once for an integer T, so a negative power of an
+// integer is the nearest whole number. A negative x to a power that is not whole gives NaN, and
+// zero to a negative power an infinity, which panics for an integer T.
+func Pow[T Number](x, y T) T {
+	return Cast[T](pow(float64(x), float64(y)))
+}
+
 // Lerp returns the linear interpolation between a and b at t, extrapolated outside [0, 1].
 func Lerp[T Number](a, b T, t float64) T {
 	if t == 1 {

@@ -10,7 +10,7 @@ import (
 	"github.com/gravitton/assert"
 )
 
-func TestHypot(t *testing.T) {
+func TestHypotPort(t *testing.T) {
 	for _, p := range mathComponents {
 		for _, q := range mathComponents {
 			assertMath(t, hypot(p, q), math.Hypot(p, q), 0, fmt.Sprintf("(%v,%v): ", p, q))
@@ -18,7 +18,7 @@ func TestHypot(t *testing.T) {
 	}
 }
 
-func FuzzHypot(f *testing.F) {
+func FuzzHypotPort(f *testing.F) {
 	f.Add(71.0, 74.125)
 	f.Add(-53.125, -74.125)
 	f.Add(1e300, 1e-300)
@@ -28,7 +28,7 @@ func FuzzHypot(f *testing.F) {
 	})
 }
 
-func TestSincos(t *testing.T) {
+func TestSincosPort(t *testing.T) {
 	for _, x := range mathComponents {
 		s, c := sincos(x)
 		sin, cos := math.Sincos(x)
@@ -39,7 +39,7 @@ func TestSincos(t *testing.T) {
 	}
 }
 
-func FuzzSincos(f *testing.F) {
+func FuzzSincosPort(f *testing.F) {
 	f.Add(0.75)
 	f.Add(-2e9)
 	f.Add(math.Pi / 2)
@@ -55,19 +55,19 @@ func FuzzSincos(f *testing.F) {
 	})
 }
 
-func TestSin(t *testing.T) {
+func TestSinPort(t *testing.T) {
 	for _, x := range mathComponents {
 		assertMath(t, sin(x), math.Sin(x), spread(math.Sin, x), fmt.Sprintf("%v: ", x))
 	}
 }
 
-func TestCos(t *testing.T) {
+func TestCosPort(t *testing.T) {
 	for _, x := range mathComponents {
 		assertMath(t, cos(x), math.Cos(x), spread(math.Cos, x), fmt.Sprintf("%v: ", x))
 	}
 }
 
-func TestAtan2(t *testing.T) {
+func TestAtan2Port(t *testing.T) {
 	for _, x := range mathComponents {
 		for _, y := range mathComponents {
 			assertMath(t, atan2(y, x), math.Atan2(y, x), 0, fmt.Sprintf("(%v,%v): ", x, y))
@@ -75,7 +75,7 @@ func TestAtan2(t *testing.T) {
 	}
 }
 
-func FuzzAtan2(f *testing.F) {
+func FuzzAtan2Port(f *testing.F) {
 	f.Add(9.875, -6.0)
 	f.Add(-12.0, -4.875)
 	f.Add(2.0, math.Inf(-1))
@@ -85,13 +85,13 @@ func FuzzAtan2(f *testing.F) {
 	})
 }
 
-func TestAcos(t *testing.T) {
+func TestAcosPort(t *testing.T) {
 	for _, x := range append(lattice(-1.25, 1.25, 0.015625), mathComponents...) {
 		assertMath(t, acos(x), math.Acos(x), spread(math.Acos, x), fmt.Sprintf("%v: ", x))
 	}
 }
 
-func FuzzAcos(f *testing.F) {
+func FuzzAcosPort(f *testing.F) {
 	f.Add(0.5)
 	f.Add(0.75)
 	f.Add(-0.999)
@@ -99,6 +99,61 @@ func FuzzAcos(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, x float64) {
 		assertMath(t, acos(x), math.Acos(x), spread(math.Acos, x), fmt.Sprintf("%v: ", x))
+	})
+}
+
+func TestPowPort(t *testing.T) {
+	for _, x := range powBases {
+		for _, y := range powExponents {
+			assertPorted(t, pow(x, y), math.Pow(x, y), spread(func(x float64) float64 {
+				return math.Pow(x, y)
+			}, x), fmt.Sprintf("(%v,%v): ", x, y))
+		}
+	}
+}
+
+func FuzzPowPort(f *testing.F) {
+	f.Add(1.25, 3.0)
+	f.Add(0.8, -2.5)
+	f.Add(-2.0, 7.0)
+
+	f.Fuzz(func(t *testing.T, x, y float64) {
+		assertPorted(t, pow(x, y), math.Pow(x, y), spread(func(x float64) float64 {
+			return math.Pow(x, y)
+		}, x), fmt.Sprintf("(%v,%v): ", x, y))
+	})
+}
+
+func TestExpPort(t *testing.T) {
+	for _, x := range append(lattice(-750, 750, 2.875), mathComponents...) {
+		assertPorted(t, exp(x), math.Exp(x), spread(math.Exp, x), fmt.Sprintf("%v: ", x))
+	}
+}
+
+func FuzzExpPort(f *testing.F) {
+	f.Add(0.75)
+	f.Add(-12.5)
+	f.Add(709.5)
+	f.Add(-745.0)
+
+	f.Fuzz(func(t *testing.T, x float64) {
+		assertPorted(t, exp(x), math.Exp(x), spread(math.Exp, x), fmt.Sprintf("%v: ", x))
+	})
+}
+
+func TestLogPort(t *testing.T) {
+	for _, x := range append(lattice(0, 40, 0.0625), mathComponents...) {
+		assertPorted(t, log(x), math.Log(x), spread(math.Log, x), fmt.Sprintf("%v: ", x))
+	}
+}
+
+func FuzzLogPort(f *testing.F) {
+	f.Add(0.75)
+	f.Add(1e-300)
+	f.Add(1.0000001)
+
+	f.Fuzz(func(t *testing.T, x float64) {
+		assertPorted(t, log(x), math.Log(x), spread(math.Log, x), fmt.Sprintf("%v: ", x))
 	})
 }
 
@@ -121,6 +176,27 @@ func assertMath(t *testing.T, value, reference, spread float64, message string) 
 	}
 
 	assert.Equal(t, math.Float64bits(value), math.Float64bits(reference), message)
+}
+
+// assertPorted checks a value of a port whose reference runs in assembly on amd64 or arm64, so
+// matches it on no architecture bit for bit: within two last bits of the reference widened by the
+// spread. A NaN takes any NaN, an infinity only itself, and a zero for a zero only its sign.
+func assertPorted(t *testing.T, value, reference, spread float64, message string) {
+	t.Helper()
+
+	if math.IsNaN(reference) {
+		assert.True(t, math.IsNaN(value), message)
+
+		return
+	}
+	if math.IsInf(reference, 0) || reference == 0 && value == 0 {
+		assert.Equal(t, math.Float64bits(value), math.Float64bits(reference), message)
+
+		return
+	}
+
+	ulp := math.Nextafter(math.Abs(reference), math.Inf(1)) - math.Abs(reference)
+	assert.LessOrEqual(t, math.Abs(value-reference), 2*ulp+spread, message)
 }
 
 // mathFuses reports whether the math package fuses products into multiply-adds in this build:
@@ -166,13 +242,21 @@ func lattice(from, to, step float64) []float64 {
 	return values
 }
 
-// mathComponents are the arguments held against the math package: a lattice with a step that is no
-// whole number, the signed zeros, the angles on either side of where the reduction changes method,
-// the subnormal and the extreme floats, the infinities and NaN.
-var mathComponents = append(
-	lattice(-20, 20, 0.375),
-	0, math.Copysign(0, -1),
-	1e5, 5e8, math.Nextafter(1<<29, 0), 1<<29, -2e9, 1e9,
-	math.SmallestNonzeroFloat64, 1e-300, -1e-300, 1e300, math.MaxFloat64, -math.MaxFloat64,
-	math.Inf(1), math.Inf(-1), math.NaN(),
+var (
+	// mathComponents are the arguments held against the math package: a lattice with a step that is
+	// no whole number, the signed zeros, the angles on either side of where the reduction changes
+	// method, the subnormal and the extreme floats, the infinities and NaN.
+	mathComponents = append(
+		lattice(-20, 20, 0.375),
+		0, math.Copysign(0, -1),
+		1e5, 5e8, math.Nextafter(1<<29, 0), 1<<29, -2e9, 1e9,
+		math.SmallestNonzeroFloat64, 1e-300, -1e-300, 1e300, math.MaxFloat64, -math.MaxFloat64,
+		math.Inf(1), math.Inf(-1), math.NaN(),
+	)
+
+	// powBases and powExponents are the arguments held against math.Pow: the signed zeros and ones,
+	// a fraction and its inverse, a negative base for whole and broken powers, the halves Pow takes
+	// a root for, powers that overflow and underflow, the infinities and NaN.
+	powBases     = []float64{0, math.Copysign(0, -1), 1, -1, 0.8, 1.25, 1.2, 2, -2, -0.5, 10, 1e300, 1e-300, math.Inf(1), math.Inf(-1), math.NaN()}
+	powExponents = []float64{0, 1, -1, 0.5, -0.5, 2, 3, -3, 2.5, -2.5, 0.75, 1.0 / 3, 7, 1e3, -1e3, 1 << 63, 1 << 70, math.Inf(1), math.Inf(-1), math.NaN()}
 )

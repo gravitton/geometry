@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.24.0...main)
 
+### Added
+- `Pow` returns a number raised to a power with the same bits on every architecture, an integer power of an integer exactly
+
 ## [v1.24.0](https://github.com/gravitton/geometry/compare/v1.23.0...v1.24.0) (2026-12-02)
 
 ### Added
