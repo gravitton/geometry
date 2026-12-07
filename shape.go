@@ -198,7 +198,7 @@ func Collide[T Number, A, B Shape[T]](a A, b B) (Contact[T], bool) {
 // facing the moving shape, and the Fraction of the motion made, in [0, 1]. Shapes that intersect
 // before the move give false, and neither shape turns.
 //
-// The fraction stops within the tolerance short of the touch, which for an integer T is that of
+// The fraction is that of the touch to within the tolerance, which for an integer T is that of
 // float64, and a motion along a side that never closes on it reaches nothing. Where two sides meet
 // flat, the point is one point of the contact. A non-convex Polygon is swept edge by edge, a Sector
 // past half a turn as its two halves, and an empty polygon reaches and is reached by nothing.

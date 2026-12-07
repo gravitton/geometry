@@ -839,6 +839,22 @@ func (r Rectangle[T]) parallel(rectangle Rectangle[T]) bool {
 	return min(turn, math.Abs(Pi/2-turn), Pi-turn)*reach <= max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
+// hitRounded returns where the path of the point moving by the motion first reaches the rectangle
+// grown by the radius, its corners rounded, as Box.hitRounded reaches its box in the frame of the
+// rectangle, turned back.
+func (r Rectangle[T]) hitRounded(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+	a, b := r.localMinMax()
+	start := r.localOffset(point).Point()
+	path := Segment[float64]{start, start.Add(motion.Rotate(-r.Angle))}
+
+	hit, ok := Box[T]{a.Point(), b.Point()}.hitRounded(path, radius)
+	if !ok {
+		return Hit[float64]{}, false
+	}
+
+	return Hit[float64]{r.Center.Float().Add(hit.Point.Vector().Rotate(r.Angle)), hit.Normal.Rotate(r.Angle), hit.Fraction}, true
+}
+
 // Equal reports whether the rectangles have equal center, size and angle, the angles compared with
 // EqualAngle.
 func (r Rectangle[T]) Equal(rectangle Rectangle[T]) bool {

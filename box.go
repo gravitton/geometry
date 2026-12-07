@@ -627,6 +627,85 @@ func (b Box[T]) WrapBox(box Box[T]) Box[T] {
 	return box.Translate(b.Wrap(box.Min).Subtract(box.Min))
 }
 
+// sweptByBox returns where the moving box first touches this one while it moves by the motion: the
+// path of its Min cast at this box grown back by its size, and the point touched its center there
+// clamped into this box, which lies on both where they touch, so on the stretch two flat sides
+// share.
+func (b Box[T]) sweptByBox(moving Box[T], motion Vector[float64]) (Hit[T], bool) {
+	from, size := moving.Min.Float(), moving.Max.Float().Subtract(moving.Min.Float())
+	a, c := b.Min.Float(), b.Max.Float()
+
+	path := Segment[float64]{from, from.Add(motion)}
+	fraction, normal, ok := Box[float64]{a.Add(size.Negate()), c}.enter(path)
+	if !ok {
+		return Hit[T]{}, false
+	}
+
+	center := path.PointAt(fraction).Add(size.Multiply(0.5))
+	point := Point[float64]{Clamp(center.X, a.X, c.X), Clamp(center.Y, a.Y, c.Y)}
+
+	return Hit[T]{point.Cast[T](), normal, fraction}, true
+}
+
+// hitRounded returns where the path first reaches the box grown by the radius, its corners rounded:
+// where it enters the box grown on both axes beside a side, there, and where it enters by a corner,
+// where it reaches the circle at that corner. Leaving that corner for a side, it crosses the edge
+// from the corner of the box out to the radius, which lies in the circle, so it reaches the circle
+// first or nothing. A path starting in the rounded box is no concern: its shapes intersect.
+func (b Box[T]) hitRounded(path Segment[float64], radius float64) (Hit[float64], bool) {
+	a, c := b.Min.Float(), b.Max.Float()
+
+	fraction, normal, ok := Box[float64]{a.AddXY(-radius, -radius), c.AddXY(radius, radius)}.enter(path)
+	if !ok {
+		return Hit[float64]{}, false
+	}
+
+	point := path.PointAt(fraction)
+	corner := Point[float64]{Clamp(point.X, a.X, c.X), Clamp(point.Y, a.Y, c.Y)}
+	if corner.X == point.X || corner.Y == point.Y {
+		return Hit[float64]{point, normal, fraction}, true
+	}
+
+	return path.HitCircle(Circle[float64]{corner, radius})
+}
+
+// enter returns the fraction where the path enters the box and the unit normal of the side it
+// enters by, facing the path; zero and no normal where it starts in the box, and false where it
+// misses it. Unlike HitBox it reads no tolerance, for the boxes a sweep grows.
+func (b Box[T]) enter(path Segment[float64]) (float64, Vector[float64], bool) {
+	a, c, motion := b.Min.Float(), b.Max.Float(), path.Vector()
+	nearX, farX := slab(path.Start.X, motion.X, a.X, c.X)
+	nearY, farY := slab(path.Start.Y, motion.Y, a.Y, c.Y)
+	near, far := max(nearX, nearY, 0), min(farX, farY, 1)
+
+	switch {
+	case !(near <= far):
+		return 0, Vector[float64]{}, false
+	case near == 0:
+		return 0, Vector[float64]{}, true
+	case near == nearX:
+		return near, Vector[float64]{-math.Copysign(1, motion.X), 0}, true
+	}
+
+	return near, Vector[float64]{0, -math.Copysign(1, motion.Y)}, true
+}
+
+// slab returns the fractions of a motion along one axis at which the origin enters and leaves the
+// span from low to high: all of them for no motion from inside the span, and none, an empty
+// interval, for no motion from outside it.
+func slab(origin, motion, low, high float64) (float64, float64) {
+	if motion == 0 && !(low <= origin && origin <= high) {
+		return math.Inf(1), math.Inf(-1)
+	}
+	if motion == 0 {
+		return math.Inf(-1), math.Inf(1)
+	}
+
+	near, far := (low-origin)/motion, (high-origin)/motion
+
+	return min(near, far), max(near, far)
+}
+
 // Equal reports whether the boxes have equal corners.
 func (b Box[T]) Equal(box Box[T]) bool {
 	return b.Min.Equal(box.Min) && b.Max.Equal(box.Max)

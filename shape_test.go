@@ -1684,9 +1684,36 @@ func TestSweep(t *testing.T) {
 		hit, ok := Sweep[float64](Circ(Pt(0.0, 0.0), 1.0), Vec(10.0, 0.0), Circ(Pt(5.0, 1.0), 1.0))
 
 		assert.True(t, ok)
-		assert.True(t, EqualDelta(hit.Fraction, (5-math.Sqrt(3))/10, 1e-5), fmt.Sprint(hit))
-		assert.True(t, EqualDelta(hit.Normal.X, -math.Sqrt(3)/2, 1e-3) && EqualDelta(hit.Normal.Y, -0.5, 1e-3), fmt.Sprint(hit))
-		assert.True(t, EqualDelta(hit.Point.X, 5-math.Sqrt(3)/2, 1e-3) && EqualDelta(hit.Point.Y, 0.5, 1e-3), fmt.Sprint(hit))
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(5-math.Sqrt(3)/2, 0.5), Vec(-math.Sqrt(3)/2, -0.5), (5 - math.Sqrt(3)) / 10})
+	})
+	t.Run("a circle stops at the touch of a capsule, a segment and the corner of a turned rectangle", func(t *testing.T) {
+		circle, motion := Circ(Pt(0.0, 0.0), 1.0), Vec(10.0, 0.0)
+
+		hit, ok := Sweep[float64](circle, motion, Cap(Pt(5.0, -2.0), Pt(5.0, 2.0), 0.5))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(4.5, 0.0), Vec(-1.0, 0.0), 0.35})
+
+		hit, ok = Sweep[float64](circle, motion, Seg(Pt(5.0, -2.0), Pt(5.0, 2.0)))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(5.0, 0.0), Vec(-1.0, 0.0), 0.4})
+
+		hit, ok = Sweep[float64](circle, motion, Rect(Pt(6.0, 0.0), Sz(2.0, 2.0), Pi/4))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(6-math.Sqrt2, 0.0), Vec(-1.0, 0.0), (5 - math.Sqrt2) / 10})
+	})
+	t.Run("a shape swept onto a circle touches the point of the circle facing it", func(t *testing.T) {
+		hit, ok := Sweep[float64](Seg(Pt(5.0, -2.0), Pt(5.0, 2.0)), Vec(-10.0, 0.0), Circ(Pt(0.0, 0.0), 1.0))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(1.0, 0.0), Vec(1.0, 0.0), 0.4})
+
+		hit, ok = Sweep[float64](BoxFromMinMax(Pt(2.0, 2.0), Pt(3.0, 3.0)), Vec(-10.0, -10.0), Circ(Pt(0.0, 0.0), 1.0))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(math.Sqrt2/2, math.Sqrt2/2), Vec(math.Sqrt2/2, math.Sqrt2/2), (2 - math.Sqrt2/2) / 10})
 	})
 	t.Run("a box far from a turned rectangle stops short of it", func(t *testing.T) {
 		box, motion := BoxFromMinMax(Pt(0.0, 0.0), Pt(1.0, 10.0)), Vec(1005.0, 0.0)
@@ -1708,7 +1735,7 @@ func TestSweep(t *testing.T) {
 	t.Run("a motion that reaches nothing hits nothing", func(t *testing.T) {
 		circle, wall := Circ(Pt(0.0, 0.0), 1.0), BoxFromMinMax(Pt(5.0, -1.0), Pt(6.0, 3.0))
 
-		for _, motion := range []Vector[float64]{Vec(3.0, 0.0), Vec(-10.0, 0.0), Vec(0.0, 10.0), Vec(0.0, 0.0), Vec(10.0, 40.0), Vec(math.NaN(), 0.0)} {
+		for _, motion := range []Vector[float64]{Vec(3.0, 0.0), Vec(-10.0, 0.0), Vec(0.0, 10.0), Vec(0.0, 0.0), Vec(10.0, 40.0), Vec(7.0, -3.0), Vec(math.NaN(), 0.0)} {
 			_, ok := Sweep[float64](circle, motion, wall)
 
 			assert.False(t, ok, motion.String())
