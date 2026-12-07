@@ -2728,8 +2728,8 @@ func assertPolygonSplit(t *testing.T, p, part Polygon[float64], line Line[float6
 	}
 }
 
-// assertPolygonClipped checks the part a Clip method of Polygon returns over the fixtures: there is one
-// exactly where it is expected, where the polygon and the region intersect and the region can
+// assertPolygonClipped checks the part a Clip method of Polygon returns over the fixtures: there is
+// one exactly where it is expected, where the polygon and the region intersect and the region can
 // cut, and its vertices lie within both, around no more area than either.
 func assertPolygonClipped(t *testing.T, p, part Polygon[float64], ok, expected bool, within func(Point[float64]) bool, area float64, message string) {
 	t.Helper()

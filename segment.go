@@ -559,8 +559,8 @@ func (s Segment[T]) IntersectionRectangle(rectangle Rectangle[T]) Pair[Point[T]]
 // IntersectionRegularPolygon returns the points where the segment crosses the boundary of the
 // regular polygon, from Start to End: the first and the last crossing. A segment entirely inside
 // gives none while IntersectsRegularPolygon holds, and an empty polygon gives none. A segment along
-// an edge crosses only the edges at its ends, and one along the line of a polygon whose vertices are
-// exactly collinear crosses it at the nearest and the farthest of them it holds.
+// an edge crosses only the edges at its ends, and one along the line of a polygon whose vertices
+// are exactly collinear crosses it at the nearest and the farthest of them it holds.
 func (s Segment[T]) IntersectionRegularPolygon(polygon RegularPolygon[T]) Pair[Point[T]] {
 	span := edgeSpan[T]{segment: s, along: true}
 	for edge := range polygon.Edges() {
@@ -936,9 +936,10 @@ func (s Segment[T]) HitLine(line Line[T]) (Hit[T], bool) {
 
 // HitPolyline returns where the segment first reaches the path, a wall of several edges, and false
 // where it does not or the path is empty. A Start on the path reaches only an edge it does not lie
-// on, as a cast reflected where it hit does. The normal is the perpendicular of the edge hit, turned
-// to face the segment, and back along the segment for an edge running along it. A point two edges
-// share takes the edge that faces Start, and the earlier in Edges where both do or neither does.
+// on, as a cast reflected where it hit does. The normal is the perpendicular of the edge hit,
+// turned to face the segment, and back along the segment for an edge running along it. A point two
+// edges share takes the edge that faces Start, and the earlier in Edges where both do or neither
+// does.
 func (s Segment[T]) HitPolyline(polyline Polyline[T]) (Hit[T], bool) {
 	var first Hit[T]
 	var wall Segment[T]

@@ -378,8 +378,8 @@ func exp(x float64) float64 {
 	return exponentKernel(x-float64(float64(k)*ln2High), float64(k)*ln2Low, k)
 }
 
-// exponentKernel returns the exponential of high less low, within half of ln 2 of zero, times two to
-// the power k.
+// exponentKernel returns the exponential of high less low, within half of ln 2 of zero, times two
+// to the power k.
 func exponentKernel(high, low float64, k int) float64 {
 	r := high - low
 	t := r * r

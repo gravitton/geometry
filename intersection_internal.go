@@ -54,8 +54,8 @@ type edgeSpan[T Number] struct {
 // vertex crossed by two edges goes to the edge that faces Start, the earlier one where both or
 // neither do. Where along is set, for an outline that can have a spike of no width, an edge exactly
 // along the segment crosses it at the vertices of it the segment holds, the nearest Start first,
-// with no normal of its own, so the tip of a spike is reached and a vertex another edge crosses goes
-// to that edge.
+// with no normal of its own, so the tip of a spike is reached and a vertex another edge crosses
+// goes to that edge.
 func (e *edgeSpan[T]) add(edge Segment[T]) {
 	crossing, ok, parallel := e.segment.intersectionSegment(edge)
 	if parallel && e.along {

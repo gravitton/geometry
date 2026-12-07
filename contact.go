@@ -60,8 +60,8 @@ func (c Contact[T]) reverse(first, second *variant[T]) Contact[T] {
 	return Contact[T]{normal, c.Depth, minkowskiBetween(second, first).contact(normal)}
 }
 
-// reverseCircle is reverse where the first shape was the circle, whose point facing the other is its
-// center less the radius along the normal, rounded once, with no support of either shape read.
+// reverseCircle is reverse where the first shape was the circle, whose point facing the other is
+// its center less the radius along the normal, rounded once, with no support of either shape read.
 func (c Contact[T]) reverseCircle(circle Circle[T]) Contact[T] {
 	if c.IsZero() {
 		return c
