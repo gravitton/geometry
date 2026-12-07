@@ -700,6 +700,14 @@ func TestNearest(t *testing.T) {
 		geomtest.AssertPoint(t, first, Pt(1.0, 0.0))
 		geomtest.AssertPoint(t, second, Pt(3.5, 0.0))
 	})
+	t.Run("a circle and a shape of another package are measured by the point of the shape nearest the center", func(t *testing.T) {
+		circle, box := Circ(Pt(0.0, 0.0), 1.0), foreignShape[float64]{BoxFromMinMax(Pt(3.0, -1.0), Pt(5.0, 1.0))}
+
+		first, second := Nearest[float64](circle, box)
+
+		geomtest.AssertPoint(t, first, Pt(1.0, 0.0))
+		geomtest.AssertPoint(t, second, Pt(3.0, 0.0))
+	})
 	t.Run("a shape in the notch of a polygon is measured to the notch, on either side", func(t *testing.T) {
 		box, polygon := BoxFromMinMax(Pt(2.5, 3.0), Pt(4.0, 4.0)), Pol(cornerVertices())
 
@@ -2039,16 +2047,24 @@ func TestRaycast(t *testing.T) {
 			_, sinkBool = Raycast(ray, foreign)
 		}, 0)
 	})
-	t.Run("allocates nothing for a shape given as a value", func(t *testing.T) {
-		polygon, foreign := Pol(cornerVertices()), foreignShape[float64]{Ell(Pt(3.0, 0.0), Sz(2.0, 1.0), 0.2)}
+	t.Run("allocates nothing for a shape of this package given as a value", func(t *testing.T) {
+		polygon, ellipse := Pol(cornerVertices()), Ell(Pt(3.0, 0.0), Sz(2.0, 1.0), 0.2)
 		ray := Ry(Pt(-10.0, 0.0), Vec(1.0, 0.0))
 
 		assert.Allocates(t, func() {
 			_, sinkBool = Raycast(ray, polygon)
 		}, 0)
 		assert.Allocates(t, func() {
-			_, sinkBool = Raycast(ray, foreign)
+			_, sinkBool = Raycast(ray, ellipse)
 		}, 0)
+	})
+	t.Run("boxes a shape of another package given as a value once", func(t *testing.T) {
+		foreign := foreignShape[float64]{Ell(Pt(3.0, 0.0), Sz(2.0, 1.0), 0.2)}
+		ray := Ry(Pt(-10.0, 0.0), Vec(1.0, 0.0))
+
+		assert.Allocates(t, func() {
+			_, sinkBool = Raycast(ray, foreign)
+		}, 1)
 	})
 }
 

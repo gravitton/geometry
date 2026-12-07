@@ -16,12 +16,12 @@ const (
 // The four axes start four arcs, and an arc the inner shape may leave on is halved until it holds,
 // a support of the inner one reaches past the outer one, or both are settled over it, which answers
 // false, as do the bounds on halving and a NaN.
-func containsSupport[T Number, A, B Shape[T]](outer A, inner B) bool {
-	tolerance := minkowskiBetween[T](inner, outer).tolerance()
+func containsSupport[T Number](outer, inner *variant[T]) bool {
+	tolerance := minkowskiBetween(inner, outer).tolerance()
 
 	var ends [4]arcEnd
 	for i, direction := range [4]Vector[float64]{{1, 0}, {0, 1}, {-1, 0}, {0, -1}} {
-		end, ok := reachAlong[T](outer, inner, direction, tolerance)
+		end, ok := reachAlong(outer, inner, direction, tolerance)
 		if !ok {
 			return false
 		}
@@ -46,7 +46,7 @@ func containsSupport[T Number, A, B Shape[T]](outer A, inner B) bool {
 			return false
 		}
 
-		middle, ok := reachAlong[T](outer, inner, arc.start.direction.Add(arc.end.direction).Normalize(), tolerance)
+		middle, ok := reachAlong(outer, inner, arc.start.direction.Add(arc.end.direction).Normalize(), tolerance)
 		if !ok {
 			return false
 		}
@@ -62,7 +62,7 @@ func containsSupport[T Number, A, B Shape[T]](outer A, inner B) bool {
 
 // reachAlong returns the supports of both shapes along the unit direction, and false where the
 // inner one reaches farther than the outer one by more than the tolerance, or either is NaN.
-func reachAlong[T Number, A, B Shape[T]](outer A, inner B, direction Vector[float64], tolerance float64) (arcEnd, bool) {
+func reachAlong[T Number](outer, inner *variant[T], direction Vector[float64], tolerance float64) (arcEnd, bool) {
 	end := arcEnd{direction, inner.Support(direction), outer.Support(direction)}
 
 	return end, end.inner.Subtract(end.outer).Dot(direction) <= tolerance

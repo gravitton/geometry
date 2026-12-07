@@ -595,8 +595,9 @@ func (s Segment[T]) IntersectionEllipse(ellipse Ellipse[T]) Pair[Point[T]] {
 // the segment.
 func (s Segment[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideSegment(s)
+	first, second := variantOf[T](circle), variantOf[T](s)
 
-	return contact.reverse(circle, s), ok
+	return contact.reverse(&first, &second), ok
 }
 
 // CollideCapsule returns how the segment meets the capsule, as Collide does, and false where they

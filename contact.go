@@ -54,14 +54,14 @@ func (c Contact[T]) String() string {
 // reverse returns the contact of the shapes given the other way round, the first now the second:
 // the normal turned around, the depth kept and the points of the first shape where they meet across
 // it, rounded once. The zero contact stays zero.
-func (c Contact[T]) reverse[A, B Shape[T]](first A, second B) Contact[T] {
+func (c Contact[T]) reverse(first, second *variant[T]) Contact[T] {
 	if c.IsZero() {
 		return c
 	}
 
 	normal := c.Normal.Negate()
 
-	return Contact[T]{normal, c.Depth, minkowskiBetween[T](second, first).contact(normal)}
+	return Contact[T]{normal, c.Depth, minkowskiBetween(second, first).contact(normal)}
 }
 
 // contactAt returns the contact along the normal at the depth, raised to zero where the shapes only

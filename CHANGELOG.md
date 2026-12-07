@@ -18,7 +18,7 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ### Changed
 - `Polygon.Triangulate` and `AppendTriangulate` fan a convex polygon from its first vertex, in time linear in its vertices where it grew with their square
-- **breaking** `Distance`, `DistanceSquared`, `Nearest`, `Contains`, `Intersects`, `Collide`, `Sweep` and `Raycast` take their shapes as type parameters, so shapes given as values allocate nothing where each call boxed both, and a non-convex `Polygon` or a `Sector` past half a turn met by supports allocated for every edge or half; a caller naming one as a function value instantiates it in full, `Distance[float64, Shape[float64], Shape[float64]]` being the function it was
+- **breaking** `Distance`, `DistanceSquared`, `Nearest`, `Contains`, `Intersects`, `Collide`, `Sweep` and `Raycast` take their shapes as type parameters, so shapes of this package given as values allocate nothing where each call boxed both, and a non-convex `Polygon` or a `Sector` past half a turn met by supports allocated for every edge or half; a caller naming one as a function value instantiates it in full, `Distance[float64, Shape[float64], Shape[float64]]` being the function it was
 
 ## [v1.24.0](https://github.com/gravitton/geometry/compare/v1.23.0...v1.24.0) (2026-12-02)
 

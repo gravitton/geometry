@@ -640,13 +640,13 @@ func (c Circle[T]) collideOutline(corners [4]Point[T], inside bool) Contact[T] {
 
 // intersectsShape reports whether the circle and a shape share a point, by the distance of the
 // shape to the center.
-func (c Circle[T]) intersectsShape[S Shape[T]](shape S) bool {
+func (c Circle[T]) intersectsShape(shape *variant[T]) bool {
 	return c.containsSquared(shape.DistanceSquaredTo(c.Center), shape.Bounds().magnitude())
 }
 
 // distanceSquaredToShape returns the squared distance between the circle and a shape it does not
 // intersect, the distance of the shape to the center less the radius.
-func (c Circle[T]) distanceSquaredToShape[S Shape[T]](shape S) float64 {
+func (c Circle[T]) distanceSquaredToShape(shape *variant[T]) float64 {
 	distanceSquared, radius := shape.DistanceSquaredTo(c.Center), float64(c.Radius)
 	gap := (distanceSquared - float64(radius*radius)) / (math.Sqrt(distanceSquared) + radius)
 
@@ -655,7 +655,7 @@ func (c Circle[T]) distanceSquaredToShape[S Shape[T]](shape S) float64 {
 
 // nearestShape returns the point of the circle nearest a shape, then the point of the shape
 // nearest the center, one point twice where they intersect.
-func (c Circle[T]) nearestShape[S Shape[T]](shape S, intersects bool) (Point[T], Point[T]) {
+func (c Circle[T]) nearestShape(shape *variant[T], intersects bool) (Point[T], Point[T]) {
 	point := shape.Nearest(c.Center)
 	if intersects {
 		return point, point

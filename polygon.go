@@ -1226,7 +1226,7 @@ func (p Polygon[T]) AppendUnion(dst []Point[T], polygon Polygon[T]) []Point[T] {
 // tolerance, and the polygon contains the middle of its supports along X. A shape across a notch is
 // not held, however thin, and one touching a reflex or repeated vertex may answer either way within
 // the tolerance.
-func (p Polygon[T]) containsSupport[S Shape[T]](shape S) bool {
+func (p Polygon[T]) containsSupport(shape *variant[T]) bool {
 	reversed := p.twiceArea() < 0
 	bounds := shape.Bounds()
 	for edge := range p.Edges() {
@@ -1234,7 +1234,8 @@ func (p Polygon[T]) containsSupport[S Shape[T]](shape S) bool {
 			continue
 		}
 
-		difference := minkowskiBetween[T](edge, shape)
+		held := variantOf[T](edge)
+		difference := minkowskiBetween(&held, shape)
 		if !difference.intersects() {
 			continue
 		}
@@ -1257,13 +1258,13 @@ func (p Polygon[T]) containsSupport[S Shape[T]](shape S) bool {
 // intersectsSupport reports whether the polygon, one with a vertex, and a shape no Intersects
 // method names share a point: a vertex inside the shape, a point of the shape inside the polygon,
 // or an edge meeting the shape by their supports, so a notch is not filled in.
-func (p Polygon[T]) intersectsSupport[S Shape[T]](shape S) bool {
+func (p Polygon[T]) intersectsSupport(shape *variant[T]) bool {
 	if shape.Contains(p.Points[0]) || p.containsPoint(shape.Support(Vector[float64]{1, 0}), 0) {
 		return true
 	}
 
 	for edge := range p.Edges() {
-		if minkowskiBetween[T](edge, shape).intersects() {
+		if held := variantOf[T](edge); minkowskiBetween(&held, shape).intersects() {
 			return true
 		}
 	}
@@ -1273,10 +1274,13 @@ func (p Polygon[T]) intersectsSupport[S Shape[T]](shape S) bool {
 
 // distanceSquaredSupport returns the squared distance between the polygon, one that is not convex,
 // and a shape, the least over its edges, so a notch is not filled in.
-func (p Polygon[T]) distanceSquaredSupport[S Shape[T]](shape S) float64 {
+func (p Polygon[T]) distanceSquaredSupport(shape *variant[T]) float64 {
+	var held variant[T]
+
 	gap := math.Inf(1)
 	for edge := range p.Edges() {
-		gap = min(gap, DistanceSquared[T](edge, shape))
+		held = variantOf[T](edge)
+		gap = min(gap, held.distanceSquared(shape))
 	}
 
 	return gap
@@ -1286,12 +1290,13 @@ func (p Polygon[T]) distanceSquaredSupport[S Shape[T]](shape S) float64 {
 // the first edge of the least distance, so a notch is not filled in. Where they intersect with no
 // edge reaching the shape, the shape lies within the polygon and both points are its point nearest
 // the first vertex.
-func (p Polygon[T]) nearestSupport[S Shape[T]](shape S, intersects bool) (Point[T], Point[T]) {
+func (p Polygon[T]) nearestSupport(shape *variant[T], intersects bool) (Point[T], Point[T]) {
 	var nearest Segment[T]
 
 	gap := math.Inf(1)
 	for edge := range p.Edges() {
-		if distanceSquared := DistanceSquared[T](edge, shape); distanceSquared < gap {
+		held := variantOf[T](edge)
+		if distanceSquared := held.distanceSquared(shape); distanceSquared < gap {
 			nearest, gap = edge, distanceSquared
 		}
 	}
@@ -1302,7 +1307,9 @@ func (p Polygon[T]) nearestSupport[S Shape[T]](shape S, intersects bool) (Point[
 		return point, point
 	}
 
-	return Nearest[T](nearest, shape)
+	held := variantOf[T](nearest)
+
+	return held.nearest(shape)
 }
 
 // collideSupport returns how the polygon, one that is not convex, and a shape meet, edge by edge so
@@ -1317,14 +1324,18 @@ func (p Polygon[T]) nearestSupport[S Shape[T]](shape S, intersects bool) (Point[
 // side, as far as the shape reaches behind it. Where that is longer than the contact it replaces
 // the edge is passed over, and where every edge is, the shortest way out is returned. An edge of no
 // length keeps its own contact.
-func (p Polygon[T]) collideSupport[S Shape[T]](shape S, second bool) (Contact[T], bool) {
+func (p Polygon[T]) collideSupport(shape *variant[T], second bool) (Contact[T], bool) {
 	deepest, shallowest := Contact[T]{Depth: math.Inf(-1)}, Contact[T]{Depth: math.Inf(1)}
 
-	var deepestEdge, shallowestEdge Segment[T]
+	var (
+		deepestEdge, shallowestEdge Segment[T]
+		held                        variant[T]
+	)
 
 	reversed := p.twiceArea() < 0
 	for edge := range p.Edges() {
-		contact, ok := collideKinds[T](edge, shape)
+		held = variantOf[T](edge)
+		contact, ok := collideHeld(edge, &held, shape)
 		if !ok {
 			continue
 		}
@@ -1338,7 +1349,7 @@ func (p Polygon[T]) collideSupport[S Shape[T]](shape S, second bool) (Contact[T]
 			inward = inward.Normalize()
 
 			depth := max(shape.Support(inward).Subtract(edge.Start.Float()).Dot(inward), 0)
-			outward := Contact[T]{inward, depth, minkowskiBetween[T](edge, shape).contact(inward)}
+			outward := Contact[T]{inward, depth, minkowskiBetween(&held, shape).contact(inward)}
 			if depth > contact.Depth {
 				if depth < shallowest.Depth {
 					shallowest, shallowestEdge = outward, edge
@@ -1367,7 +1378,9 @@ func (p Polygon[T]) collideSupport[S Shape[T]](shape S, second bool) (Contact[T]
 	if second {
 		normal := contact.Normal.Negate()
 
-		return Contact[T]{normal, contact.Depth, minkowskiBetween[T](shape, edge).contact(normal)}, true
+		held := variantOf[T](edge)
+
+		return Contact[T]{normal, contact.Depth, minkowskiBetween(shape, &held).contact(normal)}, true
 	}
 
 	return contact, true
