@@ -1338,6 +1338,19 @@ func TestPolygon_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestPolygon_ContainsPolyline(t *testing.T) {
+	notched := Pol(notchedVertices())
+
+	t.Run("a path around the notch", func(t *testing.T) {
+		assert.True(t, notched.ContainsPolyline(PolLn([]Point[int]{Pt(1, 7), Pt(1, 1), Pt(7, 1), Pt(7, 7)})))
+	})
+	t.Run("a path with an edge across the notch between vertices within", func(t *testing.T) {
+		assert.False(t, notched.ContainsPolyline(PolLn([]Point[int]{Pt(1, 1), Pt(1, 7), Pt(7, 7)})))
+	})
+	testPathAsSegment(t, polygonFixtures(), Polygon[float64].ContainsPolyline, Polygon[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, polygonFixtures(), Polygon[float64].ContainsPolyline, Polygon[float64].ContainsPolygon)
+}
+
 func TestPolygon_ContainsPolygon(t *testing.T) {
 	notched := Pol(notchedVertices())
 
@@ -1441,6 +1454,16 @@ func TestPolygon_IntersectsLine(t *testing.T) {
 		for _, p := range polygonFixtures() {
 			for _, l := range lineFixtures {
 				assert.Equal(t, p.IntersectsLine(l), l.IntersectsPolygon(p), fmt.Sprintf("%s → %s: ", p, l))
+			}
+		}
+	})
+}
+
+func TestPolygon_IntersectsPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectsPolygon", func(t *testing.T) {
+		for _, p := range polygonFixtures() {
+			for _, q := range polylineFixtures() {
+				assert.Equal(t, p.IntersectsPolyline(q), q.IntersectsPolygon(p), fmt.Sprintf("%s → %s: ", p, q))
 			}
 		}
 	})
@@ -1613,6 +1636,16 @@ func TestPolygon_IntersectionLine(t *testing.T) {
 		for _, p := range polygonFixtures() {
 			for _, l := range lineFixtures {
 				geomtest.AssertVertices(t, p.IntersectionLine(l), l.IntersectionPolygon(p), fmt.Sprintf("%s → %s: ", p, l))
+			}
+		}
+	})
+}
+
+func TestPolygon_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionPolygon", func(t *testing.T) {
+		for _, p := range polygonFixtures() {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, p.IntersectionPolyline(q), q.IntersectionPolygon(p), fmt.Sprintf("%s → %s: ", p, q))
 			}
 		}
 	})

@@ -827,6 +827,18 @@ func TestSegment_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestSegment_IntersectsPolyline(t *testing.T) {
+	path := PolLn(cornerPath())
+
+	t.Run("a segment crossing the last edge", func(t *testing.T) {
+		assert.True(t, Seg(Pt(3, 2), Pt(5, 2)).IntersectsPolyline(path))
+	})
+	t.Run("a segment within the bend of the path shares no point", func(t *testing.T) {
+		assert.False(t, Seg(Pt(1, 1), Pt(3, 2)).IntersectsPolyline(path))
+	})
+	testPathAsSegment(t, segmentFixtures, Segment[float64].IntersectsPolyline, Segment[float64].IntersectsSegment)
+}
+
 func TestSegment_IntersectsPolygon(t *testing.T) {
 	square := Pol(squareVertices())
 

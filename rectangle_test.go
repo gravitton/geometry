@@ -1074,6 +1074,19 @@ func TestRectangle_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestRectangle_ContainsPolyline(t *testing.T) {
+	rectangle := Rect(Pt(0.0, 0.0), Sz(4.0, 2.0), 0)
+
+	t.Run("a path within it", func(t *testing.T) {
+		assert.True(t, rectangle.ContainsPolyline(PolLn([]Point[float64]{Pt(-1.0, 0.0), Pt(1.0, 0.5), Pt(1.5, -0.5)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, rectangle.ContainsPolyline(PolLn([]Point[float64]{Pt(-1.0, 0.0), Pt(1.0, 0.5), Pt(3.0, 0.0)})))
+	})
+	testPathAsSegment(t, rectFixtures, Rectangle[float64].ContainsPolyline, Rectangle[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, rectFixtures, Rectangle[float64].ContainsPolyline, Rectangle[float64].ContainsPolygon)
+}
+
 func TestRectangle_ContainsPolygon(t *testing.T) {
 	t.Run("inside and outside", func(t *testing.T) {
 		assert.True(t, Rect(Pt(1, 1), Sz(2, 2), 0).ContainsPolygon(Pol(squareVertices())))
@@ -1189,6 +1202,16 @@ func TestRectangle_IntersectsLine(t *testing.T) {
 		for _, r := range rectFixtures {
 			for _, l := range lineFixtures {
 				assert.Equal(t, r.IntersectsLine(l), l.IntersectsRectangle(r), fmt.Sprintf("%s → %s: ", r, l))
+			}
+		}
+	})
+}
+
+func TestRectangle_IntersectsPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectsRectangle", func(t *testing.T) {
+		for _, r := range rectFixtures {
+			for _, q := range polylineFixtures() {
+				assert.Equal(t, r.IntersectsPolyline(q), q.IntersectsRectangle(r), fmt.Sprintf("%s → %s: ", r, q))
 			}
 		}
 	})
@@ -1397,6 +1420,16 @@ func TestRectangle_IntersectionLine(t *testing.T) {
 		for _, r := range rectFixtures {
 			for _, l := range lineFixtures {
 				geomtest.AssertVertices(t, r.IntersectionLine(l).AppendTo(nil), l.IntersectionRectangle(r).AppendTo(nil), fmt.Sprintf("%s → %s: ", r, l))
+			}
+		}
+	})
+}
+
+func TestRectangle_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionRectangle", func(t *testing.T) {
+		for _, r := range rectFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, r.IntersectionPolyline(q), q.IntersectionRectangle(r), fmt.Sprintf("%s → %s: ", r, q))
 			}
 		}
 	})

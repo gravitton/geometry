@@ -431,6 +431,11 @@ func (rp RegularPolygon[T]) ContainsSegment(segment Segment[T]) bool {
 	return rp.containsWithin(segment.Start, a, b) && rp.containsWithin(segment.End, a, b)
 }
 
+// ContainsPolyline reports whether the path lies entirely in the polygon, false for an empty one.
+func (rp RegularPolygon[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	return rp.ContainsPolygon(Polygon[T](polyline))
+}
+
 // ContainsPolygon reports whether the polygon lies entirely in the regular polygon.
 func (rp RegularPolygon[T]) ContainsPolygon(polygon Polygon[T]) bool {
 	if polygon.IsEmpty() {
@@ -515,6 +520,11 @@ func (rp RegularPolygon[T]) IntersectsRay(ray Ray[T]) bool {
 // IntersectsLine reports whether the polygon and the line share a point.
 func (rp RegularPolygon[T]) IntersectsLine(line Line[T]) bool {
 	return line.IntersectsRegularPolygon(rp)
+}
+
+// IntersectsPolyline reports whether the polygon and the path share a point.
+func (rp RegularPolygon[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.IntersectsRegularPolygon(rp)
 }
 
 // IntersectsPolygon reports whether the regular polygon and the polygon share a point.
@@ -607,6 +617,12 @@ func (rp RegularPolygon[T]) IntersectionRay(ray Ray[T]) Pair[Point[T]] {
 // Vector.
 func (rp RegularPolygon[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return line.IntersectionRegularPolygon(rp)
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (rp RegularPolygon[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionRegularPolygon(rp)
 }
 
 // CollideCircle returns how the regular polygon meets the circle, as Collide does, and false where

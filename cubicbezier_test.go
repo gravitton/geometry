@@ -269,6 +269,16 @@ func TestCubicBezier_IntersectionLine(t *testing.T) {
 	assert.Nil(t, wave.IntersectionLine(Ln(Pt(1.0, 3.0), Vec(1.0, 0.0))))
 }
 
+func TestCubicBezier_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionCubicBezier", func(t *testing.T) {
+		for _, b := range cubicFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, b.IntersectionPolyline(q), q.IntersectionCubicBezier(b), fmt.Sprintf("%s → %s: ", b, q))
+			}
+		}
+	})
+}
+
 func TestCubicBezier_Equal(t *testing.T) {
 	t.Run("the same points", func(t *testing.T) {
 		assert.True(t, archCurve().Equal(archCurve()))

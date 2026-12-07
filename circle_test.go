@@ -614,6 +614,19 @@ func TestCircle_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestCircle_ContainsPolyline(t *testing.T) {
+	circle := Circ(Pt(0, 0), 10)
+
+	t.Run("a path within it", func(t *testing.T) {
+		assert.True(t, circle.ContainsPolyline(PolLn([]Point[int]{Pt(-5, 0), Pt(0, 5), Pt(5, 0)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, circle.ContainsPolyline(PolLn([]Point[int]{Pt(-5, 0), Pt(0, 5), Pt(11, 0)})))
+	})
+	testPathAsSegment(t, circleFixtures, Circle[float64].ContainsPolyline, Circle[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, circleFixtures, Circle[float64].ContainsPolyline, Circle[float64].ContainsPolygon)
+}
+
 func TestCircle_ContainsPolygon(t *testing.T) {
 	circle := Circ(Pt(1, 1), 2)
 
@@ -884,6 +897,18 @@ func TestCircle_IntersectsLine(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestCircle_IntersectsPolyline(t *testing.T) {
+	circle := Circ(Pt(0.0, 0.0), 1.0)
+
+	t.Run("a path with an edge crossing the circle", func(t *testing.T) {
+		assert.True(t, circle.IntersectsPolyline(PolLn([]Point[float64]{Pt(-3.0, 3.0), Pt(-2.0, 0.0), Pt(2.0, 0.0)})))
+	})
+	t.Run("a closed path around the circle shares no point", func(t *testing.T) {
+		assert.False(t, circle.IntersectsPolyline(Bx(Pt(-2.0, -2.0), Pt(2.0, 2.0)).Polygon().Polyline()))
+	})
+	testPathAsSegment(t, circleFixtures, Circle[float64].IntersectsPolyline, Circle[float64].IntersectsSegment)
 }
 
 func TestCircle_IntersectsPolygon(t *testing.T) {
@@ -1456,6 +1481,16 @@ func TestCircle_IntersectionLine(t *testing.T) {
 				if l.Vector != (Vector[float64]{}) {
 					assert.Equal(t, len(points) > 0, c.IntersectsLine(l), message)
 				}
+			}
+		}
+	})
+}
+
+func TestCircle_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionCircle", func(t *testing.T) {
+		for _, c := range circleFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, c.IntersectionPolyline(q), q.IntersectionCircle(c), fmt.Sprintf("%s → %s: ", c, q))
 			}
 		}
 	})

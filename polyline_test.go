@@ -415,6 +415,209 @@ func TestPolyline_Contains(t *testing.T) {
 	})
 }
 
+func TestPolyline_IntersectsCircle(t *testing.T) {
+	t.Run("mirrors Circle.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, c := range circleFixtures {
+				assert.Equal(t, q.IntersectsCircle(c), c.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, c))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsCapsule(t *testing.T) {
+	t.Run("mirrors Capsule.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, c := range capsuleFixtures {
+				assert.Equal(t, q.IntersectsCapsule(c), c.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, c))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsSector(t *testing.T) {
+	t.Run("mirrors Sector.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, s := range sectorFixtures() {
+				assert.Equal(t, q.IntersectsSector(s), s.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, s))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsSegment(t *testing.T) {
+	t.Run("mirrors Segment.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, s := range segmentFixtures {
+				assert.Equal(t, q.IntersectsSegment(s), s.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, s))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsRay(t *testing.T) {
+	t.Run("mirrors Ray.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, r := range rayFixtures {
+				assert.Equal(t, q.IntersectsRay(r), r.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, r))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsLine(t *testing.T) {
+	t.Run("mirrors Line.IntersectsPolyline", func(t *testing.T) {
+		for _, q := range polylineFixtures() {
+			for _, l := range lineFixtures {
+				assert.Equal(t, q.IntersectsLine(l), l.IntersectsPolyline(q), fmt.Sprintf("%s → %s: ", q, l))
+			}
+		}
+	})
+}
+
+func TestPolyline_IntersectsPolyline(t *testing.T) {
+	path := PolLn(cornerPath())
+
+	t.Run("paths crossing", func(t *testing.T) {
+		assert.True(t, path.IntersectsPolyline(PolLn([]Point[int]{Pt(2, 2), Pt(2, -2), Pt(6, -2)})))
+	})
+	t.Run("paths touching at a vertex", func(t *testing.T) {
+		assert.True(t, path.IntersectsPolyline(PolLn([]Point[int]{Pt(4, 3), Pt(6, 5)})))
+	})
+	t.Run("a path within the bend of another shares no point", func(t *testing.T) {
+		assert.False(t, path.IntersectsPolyline(PolLn([]Point[int]{Pt(1, 1), Pt(3, 1), Pt(3, 2)})))
+	})
+	t.Run("the same whichever path asks", func(t *testing.T) {
+		for _, p := range polylineFixtures() {
+			for _, q := range polylineFixtures() {
+				assert.Equal(t, p.IntersectsPolyline(q), q.IntersectsPolyline(p), fmt.Sprintf("%s → %s: ", p, q))
+			}
+		}
+	})
+	testPathAsSegment(t, polylineFixtures(), func(p, q Polyline[float64]) bool {
+		return q.IntersectsPolyline(p)
+	}, Polyline[float64].IntersectsSegment)
+}
+
+func TestPolyline_IntersectsPolygon(t *testing.T) {
+	square := Pol(squareVertices())
+
+	t.Run("a path whose last edge reaches into the polygon", func(t *testing.T) {
+		assert.True(t, PolLn([]Point[int]{Pt(-3, -1), Pt(-1, -1), Pt(1, 1)}).IntersectsPolygon(square))
+	})
+	t.Run("a path touching a vertex counts", func(t *testing.T) {
+		assert.True(t, PolLn([]Point[int]{Pt(4, 4), Pt(3, 3), Pt(2, 2)}).IntersectsPolygon(square))
+	})
+	t.Run("a closed path around the polygon shares no point", func(t *testing.T) {
+		assert.False(t, Bx(Pt(-1, -1), Pt(3, 3)).Polygon().Polyline().IntersectsPolygon(square))
+	})
+	testPathAsSegment(t, polygonFixtures(), func(p Polygon[float64], q Polyline[float64]) bool {
+		return q.IntersectsPolygon(p)
+	}, Polygon[float64].IntersectsSegment)
+	t.Run("allocates nothing", func(t *testing.T) {
+		path := PolLn([]Point[int]{Pt(-3, -1), Pt(-1, -1), Pt(1, 1)})
+
+		assert.Allocates(t, func() {
+			sinkBool = path.IntersectsPolygon(square)
+		}, 0)
+	})
+}
+
+func TestPolyline_IntersectsRectangle(t *testing.T) {
+	rectangle := Rect(Pt(1.0, 1.0), Sz(2.0, 2.0), Pi/4)
+
+	t.Run("a path crossing the rectangle", func(t *testing.T) {
+		assert.True(t, PolLn([]Point[float64]{Pt(-2.0, 3.0), Pt(-2.0, 1.0), Pt(4.0, 1.0)}).IntersectsRectangle(rectangle))
+	})
+	t.Run("a closed path around the rectangle shares no point", func(t *testing.T) {
+		assert.False(t, Bx(Pt(-2.0, -2.0), Pt(4.0, 4.0)).Polygon().Polyline().IntersectsRectangle(rectangle))
+	})
+	testPathAsSegment(t, rectFixtures, func(r Rectangle[float64], q Polyline[float64]) bool {
+		return q.IntersectsRectangle(r)
+	}, Rectangle[float64].IntersectsSegment)
+}
+
+func TestPolyline_IntersectsRegularPolygon(t *testing.T) {
+	hexagon := RegPol(Pt(0.0, 0.0), Sz(2.0, 2.0), 6, 0, 0)
+
+	t.Run("a path ending in the polygon", func(t *testing.T) {
+		assert.True(t, PolLn([]Point[float64]{Pt(-3.0, 3.0), Pt(3.0, 3.0), Pt(0.0, 0.0)}).IntersectsRegularPolygon(hexagon))
+	})
+	t.Run("a closed path around the polygon shares no point", func(t *testing.T) {
+		assert.False(t, Bx(Pt(-3.0, -3.0), Pt(3.0, 3.0)).Polygon().Polyline().IntersectsRegularPolygon(hexagon))
+	})
+	testPathAsSegment(t, regularPolygonFixtures, func(rp RegularPolygon[float64], q Polyline[float64]) bool {
+		return q.IntersectsRegularPolygon(rp)
+	}, RegularPolygon[float64].IntersectsSegment)
+}
+
+func TestPolyline_IntersectsBox(t *testing.T) {
+	box := Bx(Pt(0, 0), Pt(2, 2))
+
+	t.Run("a path crossing the box", func(t *testing.T) {
+		assert.True(t, PolLn([]Point[int]{Pt(-1, 3), Pt(-1, 1), Pt(1, 1)}).IntersectsBox(box))
+	})
+	t.Run("a closed path around the box shares no point", func(t *testing.T) {
+		assert.False(t, Bx(Pt(-1, -1), Pt(3, 3)).Polygon().Polyline().IntersectsBox(box))
+	})
+	testPathAsSegment(t, boxFixtures, func(b Box[float64], q Polyline[float64]) bool {
+		return q.IntersectsBox(b)
+	}, Box[float64].IntersectsSegment)
+}
+
+func TestPolyline_IntersectionCircle(t *testing.T) {
+	circle := Circ(Pt(0.0, 0.0), 2.0)
+
+	t.Run("in order along the path", func(t *testing.T) {
+		geomtest.AssertVertices(t, PolLn([]Point[float64]{Pt(0.0, -3.0), Pt(0.0, 3.0), Pt(3.0, 3.0)}).IntersectionCircle(circle), []Point[float64]{Pt(0.0, -2.0), Pt(0.0, 2.0)})
+		geomtest.AssertVertices(t, PolLn([]Point[float64]{Pt(3.0, 3.0), Pt(0.0, 3.0), Pt(0.0, -3.0)}).IntersectionCircle(circle), []Point[float64]{Pt(0.0, 2.0), Pt(0.0, -2.0)})
+	})
+	t.Run("a vertex on the boundary is given once", func(t *testing.T) {
+		geomtest.AssertVertices(t, PolLn([]Point[float64]{Pt(-3.0, 0.0), Pt(-2.0, 0.0), Pt(-2.0, 3.0)}).IntersectionCircle(circle), []Point[float64]{Pt(-2.0, 0.0)})
+	})
+	t.Run("a closed path ending on the boundary where it starts gives the point once", func(t *testing.T) {
+		triangle := PolLn([]Point[float64]{Pt(2.0, 0.0), Pt(-3.0, 0.0), Pt(0.0, 4.0), Pt(2.0, 0.0)})
+
+		geomtest.AssertVertices(t, triangle.IntersectionCircle(circle), []Point[float64]{Pt(2.0, 0.0), Pt(-2.0, 0.0), Pt(1.2, 1.6)})
+	})
+	t.Run("a path doubling back crosses the boundary each way", func(t *testing.T) {
+		back := PolLn([]Point[float64]{Pt(-3.0, 0.0), Pt(3.0, 0.0), Pt(-3.0, 0.0)})
+
+		geomtest.AssertVertices(t, back.IntersectionCircle(circle), []Point[float64]{Pt(-2.0, 0.0), Pt(2.0, 0.0), Pt(2.0, 0.0), Pt(-2.0, 0.0)})
+	})
+	t.Run("a closed path leaving and coming back in at one point crosses it twice", func(t *testing.T) {
+		loop := PolLn([]Point[float64]{Pt(0.0, 0.0), Pt(3.0, 0.0), Pt(3.0, 1.0), Pt(1.0, -1.0), Pt(0.0, 0.0)})
+
+		geomtest.AssertVertices(t, loop.IntersectionCircle(circle), []Point[float64]{Pt(2.0, 0.0), Pt(2.0, 0.0)})
+	})
+	t.Run("allocates nothing once dst has room", func(t *testing.T) {
+		path, buffer := PolLn([]Point[float64]{Pt(0.0, -3.0), Pt(0.0, 3.0), Pt(3.0, 3.0)}), make([]Point[float64], 0, 4)
+
+		assert.Allocates(t, func() {
+			sinkFloatPoints = path.AppendIntersectionCircle(buffer[:0], circle)
+		}, 0)
+	})
+	testPathPoints(t, circleFixtures, Polyline[float64].IntersectionCircle, Polyline[float64].AppendIntersectionCircle, func(s Segment[float64], v Circle[float64]) []Point[float64] {
+		return s.IntersectionCircle(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionCapsule(t *testing.T) {
+	testPathPoints(t, capsuleFixtures, Polyline[float64].IntersectionCapsule, Polyline[float64].AppendIntersectionCapsule, func(s Segment[float64], v Capsule[float64]) []Point[float64] {
+		return s.IntersectionCapsule(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionSector(t *testing.T) {
+	testPathPoints(t, sectorFixtures(), Polyline[float64].IntersectionSector, Polyline[float64].AppendIntersectionSector, Segment[float64].IntersectionSector)
+}
+
+func TestPolyline_IntersectionArc(t *testing.T) {
+	testPathPoints(t, arcFixtures, Polyline[float64].IntersectionArc, Polyline[float64].AppendIntersectionArc, func(s Segment[float64], v Arc[float64]) []Point[float64] {
+		return s.IntersectionArc(v).AppendTo(nil)
+	})
+}
+
 func TestPolyline_IntersectionSegment(t *testing.T) {
 	t.Run("matches Segment.IntersectionPolyline", func(t *testing.T) {
 		for _, p := range polylineFixtures() {
@@ -442,6 +645,42 @@ func TestPolyline_IntersectionLine(t *testing.T) {
 				geomtest.AssertVertices(t, p.IntersectionLine(l), l.IntersectionPolyline(p), fmt.Sprintf("%s → %s: ", p, l))
 			}
 		}
+	})
+}
+
+func TestPolyline_IntersectionPolyline(t *testing.T) {
+	testPathPoints(t, polylineFixtures(), Polyline[float64].IntersectionPolyline, Polyline[float64].AppendIntersectionPolyline, Segment[float64].IntersectionPolyline)
+}
+
+func TestPolyline_IntersectionQuadraticBezier(t *testing.T) {
+	testPathPoints(t, quadraticFixtures, Polyline[float64].IntersectionQuadraticBezier, Polyline[float64].AppendIntersectionQuadraticBezier, func(s Segment[float64], v QuadraticBezier[float64]) []Point[float64] {
+		return s.IntersectionQuadraticBezier(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionCubicBezier(t *testing.T) {
+	testPathPoints(t, cubicFixtures, Polyline[float64].IntersectionCubicBezier, Polyline[float64].AppendIntersectionCubicBezier, Segment[float64].IntersectionCubicBezier)
+}
+
+func TestPolyline_IntersectionPolygon(t *testing.T) {
+	testPathPoints(t, polygonFixtures(), Polyline[float64].IntersectionPolygon, Polyline[float64].AppendIntersectionPolygon, Segment[float64].IntersectionPolygon)
+}
+
+func TestPolyline_IntersectionRectangle(t *testing.T) {
+	testPathPoints(t, rectFixtures, Polyline[float64].IntersectionRectangle, Polyline[float64].AppendIntersectionRectangle, func(s Segment[float64], v Rectangle[float64]) []Point[float64] {
+		return s.IntersectionRectangle(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionRegularPolygon(t *testing.T) {
+	testPathPoints(t, regularPolygonFixtures, Polyline[float64].IntersectionRegularPolygon, Polyline[float64].AppendIntersectionRegularPolygon, func(s Segment[float64], v RegularPolygon[float64]) []Point[float64] {
+		return s.IntersectionRegularPolygon(v).AppendTo(nil)
+	})
+}
+
+func TestPolyline_IntersectionBox(t *testing.T) {
+	testPathPoints(t, boxFixtures, Polyline[float64].IntersectionBox, Polyline[float64].AppendIntersectionBox, func(s Segment[float64], v Box[float64]) []Point[float64] {
+		return s.IntersectionBox(v).AppendTo(nil)
 	})
 }
 
@@ -759,6 +998,66 @@ func TestPolyline_Immutable(t *testing.T) {
 func ExamplePolLn() {
 	fmt.Println(PolLn([]Point[int]{Pt(0, 0), Pt(4, 0), Pt(4, 3)}))
 	// Output: PolLn((0,0);(4,0);(4,3))
+}
+
+// testPathAsSegment checks a test of a path against each shape on paths of one edge, which answer
+// as the test of the segment, and on an empty path, which answers false.
+func testPathAsSegment[S any](t *testing.T, shapes []S, path func(S, Polyline[float64]) bool, segment func(S, Segment[float64]) bool) {
+	t.Helper()
+
+	t.Run("a path of one edge answers as the segment", func(t *testing.T) {
+		for _, shape := range shapes {
+			for _, s := range segmentFixtures {
+				assert.Equal(t, path(shape, PolLn([]Point[float64]{s.Start, s.End})), segment(shape, s), fmt.Sprintf("%v → %s: ", shape, s))
+			}
+		}
+	})
+	t.Run("an empty path answers false", func(t *testing.T) {
+		for _, shape := range shapes {
+			assert.False(t, path(shape, Polyline[float64]{}), fmt.Sprintf("%v: ", shape))
+		}
+	})
+}
+
+// testClosedPathAsPolygon checks a test of whether a shape holds a path on the outlines of the
+// polygon fixtures, which a shape holds as it holds their polygon.
+func testClosedPathAsPolygon[S any](t *testing.T, shapes []S, path func(S, Polyline[float64]) bool, polygon func(S, Polygon[float64]) bool) {
+	t.Helper()
+
+	t.Run("a closed path is held as its polygon", func(t *testing.T) {
+		for _, shape := range shapes {
+			for _, p := range polygonFixtures() {
+				assert.Equal(t, path(shape, p.Polyline()), polygon(shape, p), fmt.Sprintf("%v → %s: ", shape, p))
+			}
+		}
+	})
+}
+
+// testPathPoints checks the points a path crosses each value at: a path of one edge gives the
+// points of the segment, an empty path none, and the Append form appends them after what dst holds.
+func testPathPoints[S any](t *testing.T, values []S, path func(Polyline[float64], S) []Point[float64], appended func(Polyline[float64], []Point[float64], S) []Point[float64], segment func(Segment[float64], S) []Point[float64]) {
+	t.Helper()
+
+	t.Run("a path of one edge gives the points of the segment", func(t *testing.T) {
+		for _, value := range values {
+			for _, s := range segmentFixtures {
+				geomtest.AssertVertices(t, path(PolLn([]Point[float64]{s.Start, s.End}), value), segment(s, value), fmt.Sprintf("%s → %v: ", s, value))
+			}
+		}
+	})
+	t.Run("an empty path gives none", func(t *testing.T) {
+		for _, value := range values {
+			assert.Empty(t, path(Polyline[float64]{}, value), fmt.Sprintf("%v: ", value))
+		}
+	})
+	t.Run("the Append form appends after what dst holds", func(t *testing.T) {
+		prefix := []Point[float64]{Pt(-9.0, -9.0)}
+		for _, value := range values {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, appended(q, prefix[:1:1], value), append(prefix[:1:1], path(q, value)...), fmt.Sprintf("%s → %v: ", q, value))
+			}
+		}
+	})
 }
 
 // ratioOf returns a divided by b, or zero for a zero b, the fraction of a length a path of no

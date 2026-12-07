@@ -405,6 +405,11 @@ func (b Box[T]) ContainsSegment(segment Segment[T]) bool {
 	return b.Contains(segment.Start) && b.Contains(segment.End)
 }
 
+// ContainsPolyline reports whether the path lies entirely in the box, false for an empty one.
+func (b Box[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	return b.ContainsPolygon(Polygon[T](polyline))
+}
+
 // ContainsPolygon reports whether the polygon lies entirely in the box.
 func (b Box[T]) ContainsPolygon(polygon Polygon[T]) bool {
 	if polygon.IsEmpty() {
@@ -481,6 +486,11 @@ func (b Box[T]) IntersectsLine(line Line[T]) bool {
 	return line.IntersectsBox(b)
 }
 
+// IntersectsPolyline reports whether the box and the path share a point.
+func (b Box[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.IntersectsBox(b)
+}
+
 // IntersectsPolygon reports whether the box and the polygon share a point.
 func (b Box[T]) IntersectsPolygon(polygon Polygon[T]) bool {
 	return polygon.IntersectsBox(b)
@@ -515,6 +525,12 @@ func (b Box[T]) IntersectionRay(ray Ray[T]) Pair[Point[T]] {
 // Vector.
 func (b Box[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return line.IntersectionBox(b)
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (b Box[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionBox(b)
 }
 
 // CollideCircle returns how the box meets the circle, as Collide does, and false where they do not

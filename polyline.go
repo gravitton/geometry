@@ -12,8 +12,13 @@ import (
 //
 // The point count is not checked: a path of one point is that point, and an empty one has none.
 // PolLn keeps the slice it is given, and every method returning a Polyline allocates a new one; a
-// nil Points stays nil through all of them. The path has no inside, so it is no Shape, and no
-// center, so it turns and scales by Transform alone.
+// nil Points stays nil through all of them. The path has no inside, so it is no Shape and meets a
+// shape by its edges alone, a closed path around one sharing no point with it, and no center, so it
+// turns and scales by Transform alone.
+//
+// The Intersection methods give the points in order along the path, edge after edge, but against a
+// segment, a ray or a line, which keep the order along the cast: a point at the vertex two edges
+// share is given once, and so is the point where a closed path ends at its start.
 type Polyline[T Number] struct {
 	Points []Point[T]
 }
@@ -234,6 +239,130 @@ func (p Polyline[T]) Contains(point Point[T]) bool {
 	return p.DistanceSquaredTo(point) == 0
 }
 
+// IntersectsCircle reports whether the path and the circle share a point.
+func (p Polyline[T]) IntersectsCircle(circle Circle[T]) bool {
+	return circle.IntersectsPolyline(p)
+}
+
+// IntersectsCapsule reports whether the path and the capsule share a point.
+func (p Polyline[T]) IntersectsCapsule(capsule Capsule[T]) bool {
+	return capsule.IntersectsPolyline(p)
+}
+
+// IntersectsSector reports whether the path and the sector share a point.
+func (p Polyline[T]) IntersectsSector(sector Sector[T]) bool {
+	return sector.IntersectsPolyline(p)
+}
+
+// IntersectsSegment reports whether the path and the segment share a point.
+func (p Polyline[T]) IntersectsSegment(segment Segment[T]) bool {
+	return segment.IntersectsPolyline(p)
+}
+
+// IntersectsRay reports whether the path and the ray share a point.
+func (p Polyline[T]) IntersectsRay(ray Ray[T]) bool {
+	return ray.IntersectsPolyline(p)
+}
+
+// IntersectsLine reports whether the path and the line share a point.
+func (p Polyline[T]) IntersectsLine(line Line[T]) bool {
+	return line.IntersectsPolyline(p)
+}
+
+// IntersectsPolyline reports whether the paths share a point.
+func (p Polyline[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	a1, b1 := minMaxOf(p.Points)
+	a2, b2 := minMaxOf(polyline.Points)
+
+	return overlaps(a1, b1, a2, b2) && p.anyEdge(polyline.IntersectsSegment)
+}
+
+// IntersectsPolygon reports whether the path and the polygon share a point.
+func (p Polyline[T]) IntersectsPolygon(polygon Polygon[T]) bool {
+	a1, b1 := minMaxOf(p.Points)
+	a2, b2 := polygon.minMax()
+
+	return overlaps(a1, b1, a2, b2) && p.anyEdge(polygon.IntersectsSegment)
+}
+
+// IntersectsRectangle reports whether the path and the rectangle share a point.
+func (p Polyline[T]) IntersectsRectangle(rectangle Rectangle[T]) bool {
+	a1, b1 := minMaxOf(p.Points)
+	a2, b2 := rectangle.minMax()
+
+	return overlaps(a1, b1, a2, b2) && p.anyEdge(rectangle.IntersectsSegment)
+}
+
+// IntersectsRegularPolygon reports whether the path and the regular polygon share a point.
+func (p Polyline[T]) IntersectsRegularPolygon(polygon RegularPolygon[T]) bool {
+	a1, b1 := minMaxOf(p.Points)
+	a2, b2 := polygon.minMax()
+
+	return overlaps(a1, b1, a2, b2) && p.anyEdge(polygon.IntersectsSegment)
+}
+
+// IntersectsBox reports whether the path and the box share a point.
+func (p Polyline[T]) IntersectsBox(box Box[T]) bool {
+	a, b := minMaxOf(p.Points)
+
+	return overlaps(a, b, box.Min, box.Max) && p.anyEdge(box.IntersectsSegment)
+}
+
+// IntersectionCircle returns the points where the path crosses the boundary of the circle, in order
+// along the path.
+func (p Polyline[T]) IntersectionCircle(circle Circle[T]) []Point[T] {
+	return p.AppendIntersectionCircle(nil, circle)
+}
+
+// AppendIntersectionCircle appends the points of IntersectionCircle(circle) to dst and returns the
+// extended slice.
+func (p Polyline[T]) AppendIntersectionCircle(dst []Point[T], circle Circle[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionCircle(circle).AppendTo(dst)
+	})
+}
+
+// IntersectionCapsule returns the points where the path crosses the boundary of the capsule, in
+// order along the path.
+func (p Polyline[T]) IntersectionCapsule(capsule Capsule[T]) []Point[T] {
+	return p.AppendIntersectionCapsule(nil, capsule)
+}
+
+// AppendIntersectionCapsule appends the points of IntersectionCapsule(capsule) to dst and returns
+// the extended slice.
+func (p Polyline[T]) AppendIntersectionCapsule(dst []Point[T], capsule Capsule[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionCapsule(capsule).AppendTo(dst)
+	})
+}
+
+// IntersectionSector returns the points where the path crosses the boundary of the sector, in order
+// along the path.
+func (p Polyline[T]) IntersectionSector(sector Sector[T]) []Point[T] {
+	return p.AppendIntersectionSector(nil, sector)
+}
+
+// AppendIntersectionSector appends the points of IntersectionSector(sector) to dst and returns the
+// extended slice.
+func (p Polyline[T]) AppendIntersectionSector(dst []Point[T], sector Sector[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.AppendIntersectionSector(dst, sector)
+	})
+}
+
+// IntersectionArc returns the points where the path crosses the arc, in order along the path.
+func (p Polyline[T]) IntersectionArc(arc Arc[T]) []Point[T] {
+	return p.AppendIntersectionArc(nil, arc)
+}
+
+// AppendIntersectionArc appends the points of IntersectionArc(arc) to dst and returns the
+// extended slice.
+func (p Polyline[T]) AppendIntersectionArc(dst []Point[T], arc Arc[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionArc(arc).AppendTo(dst)
+	})
+}
+
 // IntersectionSegment returns the points where the segment crosses the path, from the Start of the
 // segment to its End. A segment along an edge crosses only the edges that meet it there, so a
 // stretch reaching an end of the path gives no point at that end.
@@ -252,6 +381,104 @@ func (p Polyline[T]) IntersectionLine(line Line[T]) []Point[T] {
 	return line.IntersectionPolyline(p)
 }
 
+// IntersectionPolyline returns the points where the path crosses the given one, in order along the
+// path.
+func (p Polyline[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return p.AppendIntersectionPolyline(nil, polyline)
+}
+
+// AppendIntersectionPolyline appends the points of IntersectionPolyline(polyline) to dst and
+// returns the extended slice.
+func (p Polyline[T]) AppendIntersectionPolyline(dst []Point[T], polyline Polyline[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.AppendIntersectionPolyline(dst, polyline)
+	})
+}
+
+// IntersectionQuadraticBezier returns the points where the path crosses the curve, in order along
+// the path.
+func (p Polyline[T]) IntersectionQuadraticBezier(curve QuadraticBezier[T]) []Point[T] {
+	return p.AppendIntersectionQuadraticBezier(nil, curve)
+}
+
+// AppendIntersectionQuadraticBezier appends the points of IntersectionQuadraticBezier(curve) to dst
+// and returns the extended slice.
+func (p Polyline[T]) AppendIntersectionQuadraticBezier(dst []Point[T], curve QuadraticBezier[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionQuadraticBezier(curve).AppendTo(dst)
+	})
+}
+
+// IntersectionCubicBezier returns the points where the path crosses the curve, in order along the
+// path.
+func (p Polyline[T]) IntersectionCubicBezier(curve CubicBezier[T]) []Point[T] {
+	return p.AppendIntersectionCubicBezier(nil, curve)
+}
+
+// AppendIntersectionCubicBezier appends the points of IntersectionCubicBezier(curve) to dst and
+// returns the extended slice.
+func (p Polyline[T]) AppendIntersectionCubicBezier(dst []Point[T], curve CubicBezier[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.AppendIntersectionCubicBezier(dst, curve)
+	})
+}
+
+// IntersectionPolygon returns the points where the path crosses the boundary of the polygon, in
+// order along the path.
+func (p Polyline[T]) IntersectionPolygon(polygon Polygon[T]) []Point[T] {
+	return p.AppendIntersectionPolygon(nil, polygon)
+}
+
+// AppendIntersectionPolygon appends the points of IntersectionPolygon(polygon) to dst and returns
+// the extended slice.
+func (p Polyline[T]) AppendIntersectionPolygon(dst []Point[T], polygon Polygon[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.AppendIntersectionPolygon(dst, polygon)
+	})
+}
+
+// IntersectionRectangle returns the points where the path crosses the boundary of the rectangle, in
+// order along the path.
+func (p Polyline[T]) IntersectionRectangle(rectangle Rectangle[T]) []Point[T] {
+	return p.AppendIntersectionRectangle(nil, rectangle)
+}
+
+// AppendIntersectionRectangle appends the points of IntersectionRectangle(rectangle) to dst and
+// returns the extended slice.
+func (p Polyline[T]) AppendIntersectionRectangle(dst []Point[T], rectangle Rectangle[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionRectangle(rectangle).AppendTo(dst)
+	})
+}
+
+// IntersectionRegularPolygon returns the points where the path crosses the boundary of the regular
+// polygon, in order along the path.
+func (p Polyline[T]) IntersectionRegularPolygon(polygon RegularPolygon[T]) []Point[T] {
+	return p.AppendIntersectionRegularPolygon(nil, polygon)
+}
+
+// AppendIntersectionRegularPolygon appends the points of IntersectionRegularPolygon(polygon) to dst
+// and returns the extended slice.
+func (p Polyline[T]) AppendIntersectionRegularPolygon(dst []Point[T], polygon RegularPolygon[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionRegularPolygon(polygon).AppendTo(dst)
+	})
+}
+
+// IntersectionBox returns the points where the path crosses the boundary of the box, in order along
+// the path.
+func (p Polyline[T]) IntersectionBox(box Box[T]) []Point[T] {
+	return p.AppendIntersectionBox(nil, box)
+}
+
+// AppendIntersectionBox appends the points of IntersectionBox(box) to dst and returns the
+// extended slice.
+func (p Polyline[T]) AppendIntersectionBox(dst []Point[T], box Box[T]) []Point[T] {
+	return p.appendAlong(dst, func(dst []Point[T], edge Segment[T]) []Point[T] {
+		return edge.IntersectionBox(box).AppendTo(dst)
+	})
+}
+
 // walk folds the edges into an edgeWalk, stopping at one the point lies on. A path has no inside,
 // so the crossings it counts are dropped.
 func (p Polyline[T]) walk(point Point[T]) edgeWalk[T] {
@@ -265,6 +492,38 @@ func (p Polyline[T]) walk(point Point[T]) edgeWalk[T] {
 	w.inside = false
 
 	return w
+}
+
+// anyEdge reports whether the test holds for an edge, so for none of an empty path.
+func (p Polyline[T]) anyEdge(test func(Segment[T]) bool) bool {
+	for edge := range p.Edges() {
+		if test(edge) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// appendAlong appends the points each edge gives, the edges in order, so along the path: the vertex
+// two edges share, given by both, is given once, and so is the start of a closed path, given by its
+// first edge and its last. A point an edge gives again elsewhere, as a path doubling back crosses
+// the boundary twice, is kept.
+func (p Polyline[T]) appendAlong(dst []Point[T], points func([]Point[T], Segment[T]) []Point[T]) []Point[T] {
+	from := len(dst)
+	for edge := range p.Edges() {
+		start := len(dst)
+		dst = points(dst, edge)
+		if start > from && start < len(dst) && dst[start].Equal(edge.Start) && dst[start-1].Equal(edge.Start) {
+			dst = slices.Delete(dst, start, start+1)
+		}
+	}
+
+	if n := len(dst); p.IsClosed() && n-from > 1 && dst[n-1].Equal(p.Points[0]) && dst[from].Equal(p.Points[0]) {
+		dst = dst[:n-1]
+	}
+
+	return dst
 }
 
 // Equal reports whether the paths have equal points in the same order. A nil and an empty Points

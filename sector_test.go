@@ -453,6 +453,20 @@ func TestSector_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestSector_ContainsPolyline(t *testing.T) {
+	t.Run("a path around the notch of a sector past half a turn", func(t *testing.T) {
+		assert.True(t, notchedSector().ContainsPolyline(PolLn([]Point[float64]{Pt(2.0, 3.0), Pt(-2.0, 3.0), Pt(-2.0, -3.0), Pt(2.0, -3.0)})))
+	})
+	t.Run("a path with an edge across the notch between vertices within", func(t *testing.T) {
+		assert.False(t, notchedSector().ContainsPolyline(PolLn([]Point[float64]{Pt(-2.0, 3.0), Pt(2.0, 3.0), Pt(2.0, -3.0)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, quarterSector().ContainsPolyline(PolLn([]Point[float64]{Pt(1.0, 1.0), Pt(4.0, 4.0)})))
+	})
+	testPathAsSegment(t, sectorFixtures(), Sector[float64].ContainsPolyline, Sector[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, sectorFixtures(), Sector[float64].ContainsPolyline, Sector[float64].ContainsPolygon)
+}
+
 func TestSector_ContainsPolygon(t *testing.T) {
 	s := quarterSector()
 
@@ -691,6 +705,18 @@ func TestSector_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestSector_IntersectsPolyline(t *testing.T) {
+	s := quarterSector()
+
+	t.Run("a path ending in the sector", func(t *testing.T) {
+		assert.True(t, s.IntersectsPolyline(PolLn([]Point[float64]{Pt(-1.0, -1.0), Pt(-1.0, 2.0), Pt(2.0, 2.0)})))
+	})
+	t.Run("a closed path around the sector shares no point", func(t *testing.T) {
+		assert.False(t, s.IntersectsPolyline(Bx(Pt(-1.0, -1.0), Pt(6.0, 6.0)).Polygon().Polyline()))
+	})
+	testPathAsSegment(t, sectorFixtures(), Sector[float64].IntersectsPolyline, Sector[float64].IntersectsSegment)
+}
+
 func TestSector_IntersectsPolygon(t *testing.T) {
 	s := quarterSector()
 
@@ -853,6 +879,16 @@ func TestSector_IntersectionLine(t *testing.T) {
 
 	geomtest.AssertVertices(t, s.IntersectionLine(Ln(Pt(3.0, 1.0), Vec(0.0, -1.0))), []Point[float64]{Pt(3.0, 4.0), Pt(3.0, 0.0)})
 	assert.Nil(t, s.IntersectionLine(Ln(Pt(3.0, -1.0), Vec(1.0, 0.0))))
+}
+
+func TestSector_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionSector", func(t *testing.T) {
+		for _, s := range sectorFixtures() {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, s.IntersectionPolyline(q), q.IntersectionSector(s), fmt.Sprintf("%s → %s: ", s, q))
+			}
+		}
+	})
 }
 
 func TestSector_CollideCircle(t *testing.T) {

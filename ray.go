@@ -163,6 +163,11 @@ func (r Ray[T]) IntersectsLine(line Line[T]) bool {
 	return r.IntersectsRay(ahead) || r.IntersectsRay(behind)
 }
 
+// IntersectsPolyline reports whether the ray and the path share a point.
+func (r Ray[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return r.reach(minMaxOf(polyline.Points)).IntersectsPolyline(polyline)
+}
+
 // IntersectsPolygon reports whether the ray and the polygon share a point.
 func (r Ray[T]) IntersectsPolygon(polygon Polygon[T]) bool {
 	return r.reach(polygon.minMax()).IntersectsPolygon(polygon)

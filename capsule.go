@@ -225,6 +225,11 @@ func (c Capsule[T]) ContainsSegment(segment Segment[T]) bool {
 	return c.Contains(segment.Start) && c.Contains(segment.End)
 }
 
+// ContainsPolyline reports whether the path lies entirely in the capsule, false for an empty one.
+func (c Capsule[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	return c.ContainsPolygon(Polygon[T](polyline))
+}
+
 // ContainsPolygon reports whether the polygon lies entirely in the capsule.
 func (c Capsule[T]) ContainsPolygon(polygon Polygon[T]) bool {
 	if polygon.IsEmpty() {
@@ -305,6 +310,11 @@ func (c Capsule[T]) IntersectsRay(ray Ray[T]) bool {
 // IntersectsLine reports whether the capsule and the line share a point.
 func (c Capsule[T]) IntersectsLine(line Line[T]) bool {
 	return c.IntersectsSegment(line.span(c.minMax()))
+}
+
+// IntersectsPolyline reports whether the capsule and the path share a point.
+func (c Capsule[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.anyEdge(c.IntersectsSegment)
 }
 
 // IntersectsPolygon reports whether the capsule and the polygon share a point.
@@ -423,6 +433,12 @@ func (c Capsule[T]) IntersectionRay(ray Ray[T]) Pair[Point[T]] {
 // Vector: two where it passes through, one where it is tangent, and none where it misses.
 func (c Capsule[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return c.IntersectionSegment(line.span(c.minMax()))
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (c Capsule[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionCapsule(c)
 }
 
 // CollideCircle returns how the capsule meets the circle, as Collide does, and false where they do

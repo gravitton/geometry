@@ -138,6 +138,12 @@ func (b CubicBezier[T]) IntersectionLine(line Line[T]) []Point[T] {
 	return line.IntersectionCubicBezier(b)
 }
 
+// IntersectionPolyline returns the points where the path crosses the curve, in order along the
+// path.
+func (b CubicBezier[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionCubicBezier(b)
+}
+
 // appendIntersectionSegment appends the points where the segment crosses the curve to dst, rounded
 // once and a point two pieces share given once; rays and lines call it on their reach and span.
 func (b CubicBezier[T]) appendIntersectionSegment(dst []Point[T], segment Segment[T]) []Point[T] {

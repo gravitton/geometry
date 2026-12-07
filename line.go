@@ -177,6 +177,11 @@ func (l Line[T]) IntersectsLine(line Line[T]) bool {
 	return ok || l.Contains(line.Origin) || line.Contains(l.Origin)
 }
 
+// IntersectsPolyline reports whether the line and the path share a point.
+func (l Line[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return l.span(minMaxOf(polyline.Points)).IntersectsPolyline(polyline)
+}
+
 // IntersectsPolygon reports whether the line and the polygon share a point.
 func (l Line[T]) IntersectsPolygon(polygon Polygon[T]) bool {
 	return l.span(polygon.minMax()).IntersectsPolygon(polygon)

@@ -532,6 +532,18 @@ func TestLine_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestLine_IntersectsPolyline(t *testing.T) {
+	path := PolLn(cornerPath())
+
+	t.Run("a line across the path", func(t *testing.T) {
+		assert.True(t, Ln(Pt(9, 2), Vec(1, 0)).IntersectsPolyline(path))
+	})
+	t.Run("a line beyond the path shares no point", func(t *testing.T) {
+		assert.False(t, Ln(Pt(9, 5), Vec(1, 0)).IntersectsPolyline(path))
+	})
+	testPathAsSegment(t, lineFixtures, Line[float64].IntersectsPolyline, Line[float64].IntersectsSegment)
+}
+
 func TestLine_IntersectsPolygon(t *testing.T) {
 	square := Pol([]Point[int]{Pt(0, 0), Pt(4, 0), Pt(4, 4), Pt(0, 4)})
 

@@ -204,6 +204,16 @@ func TestQuadraticBezier_IntersectionLine(t *testing.T) {
 	assert.Nil(t, curve.IntersectionLine(Ln(Pt(2.0, 3.0), Vec(1.0, 0.0))).AppendTo(nil))
 }
 
+func TestQuadraticBezier_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionQuadraticBezier", func(t *testing.T) {
+		for _, b := range quadraticFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, b.IntersectionPolyline(q), q.IntersectionQuadraticBezier(b), fmt.Sprintf("%s → %s: ", b, q))
+			}
+		}
+	})
+}
+
 func TestQuadraticBezier_Equal(t *testing.T) {
 	t.Run("the same points", func(t *testing.T) {
 		assert.True(t, cornerCurve().Equal(cornerCurve()))

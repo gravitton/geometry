@@ -498,6 +498,16 @@ func TestArc_IntersectionLine(t *testing.T) {
 	assert.Nil(t, a.IntersectionLine(Ln(Pt(-3.0, 10.0), Vec(0.0, 1.0))).AppendTo(nil))
 }
 
+func TestArc_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionArc", func(t *testing.T) {
+		for _, a := range arcFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, a.IntersectionPolyline(q), q.IntersectionArc(a), fmt.Sprintf("%s → %s: ", a, q))
+			}
+		}
+	})
+}
+
 func TestArc_Equal(t *testing.T) {
 	t.Run("equal, a full turn of the angle aside", func(t *testing.T) {
 		assert.True(t, Ac(Pt(1.0, 2.0), 5.0, 0.5, 1.5).Equal(Ac(Pt(1.0, 2.0), 5.0, 0.5+2*Pi, 1.5)))

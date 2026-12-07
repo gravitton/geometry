@@ -307,6 +307,11 @@ func (s Segment[T]) IntersectsLine(line Line[T]) bool {
 	return s.IntersectsSegment(line.span(s.minMax()))
 }
 
+// IntersectsPolyline reports whether the segment and the path share a point.
+func (s Segment[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.anyEdge(s.IntersectsSegment)
+}
+
 // IntersectsPolygon reports whether the segment and the polygon share a point.
 func (s Segment[T]) IntersectsPolygon(polygon Polygon[T]) bool {
 	if polygon.IsEmpty() {

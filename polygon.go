@@ -756,6 +756,25 @@ func (p Polygon[T]) ContainsSegment(segment Segment[T]) bool {
 	return p.containsWithin(segment.Start, a, b) && p.containsWithin(segment.End, a, b) && p.keeps(segment, p.twiceArea())
 }
 
+// ContainsPolyline reports whether the path lies entirely in the polygon, false for an empty one.
+// The polygon is taken to be simple: a self-intersecting one is left wherever its edges cross.
+func (p Polygon[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	if polyline.IsEmpty() {
+		return false
+	}
+
+	a, b := p.minMax()
+	twiceArea := p.twiceArea()
+
+	for edge := range polyline.Edges() {
+		if !p.containsWithin(edge.Start, a, b) || !p.containsWithin(edge.End, a, b) || !p.keeps(edge, twiceArea) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // ContainsPolygon reports whether the given polygon lies entirely in this one. This one is taken to
 // be simple: a self-intersecting one is left wherever its edges cross, so it does not contain
 // itself.
@@ -854,6 +873,11 @@ func (p Polygon[T]) IntersectsRay(ray Ray[T]) bool {
 // IntersectsLine reports whether the polygon and the line share a point.
 func (p Polygon[T]) IntersectsLine(line Line[T]) bool {
 	return line.IntersectsPolygon(p)
+}
+
+// IntersectsPolyline reports whether the polygon and the path share a point.
+func (p Polygon[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.IntersectsPolygon(p)
 }
 
 // IntersectsPolygon reports whether the polygons share a point.
@@ -1002,6 +1026,12 @@ func (p Polygon[T]) IntersectionRay(ray Ray[T]) []Point[T] {
 // Vector.
 func (p Polygon[T]) IntersectionLine(line Line[T]) []Point[T] {
 	return line.IntersectionPolygon(p)
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (p Polygon[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionPolygon(p)
 }
 
 // CollideCircle returns how the polygon meets the circle, as Collide does, and false where they do

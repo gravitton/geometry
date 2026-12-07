@@ -109,6 +109,12 @@ func (b QuadraticBezier[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return line.IntersectionQuadraticBezier(b)
 }
 
+// IntersectionPolyline returns the points where the path crosses the curve, in order along the
+// path.
+func (b QuadraticBezier[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionQuadraticBezier(b)
+}
+
 // Equal reports whether the curves have equal Start, Control and End.
 func (b QuadraticBezier[T]) Equal(curve QuadraticBezier[T]) bool {
 	return b.Start.Equal(curve.Start) && b.Control.Equal(curve.Control) && b.End.Equal(curve.End)

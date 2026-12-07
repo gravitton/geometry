@@ -934,6 +934,19 @@ func TestRegularPolygon_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestRegularPolygon_ContainsPolyline(t *testing.T) {
+	hexagon := RegPol(Pt(0.0, 0.0), Sz(2.0, 2.0), 6, 0, 0)
+
+	t.Run("a path within it", func(t *testing.T) {
+		assert.True(t, hexagon.ContainsPolyline(PolLn([]Point[float64]{Pt(0.0, 0.0), Pt(1.0, 0.0), Pt(0.0, 1.0)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, hexagon.ContainsPolyline(PolLn([]Point[float64]{Pt(0.0, 0.0), Pt(1.0, 0.0), Pt(3.0, 0.0)})))
+	})
+	testPathAsSegment(t, regularPolygonFixtures, RegularPolygon[float64].ContainsPolyline, RegularPolygon[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, regularPolygonFixtures, RegularPolygon[float64].ContainsPolyline, RegularPolygon[float64].ContainsPolygon)
+}
+
 func TestRegularPolygon_ContainsPolygon(t *testing.T) {
 	t.Run("inside, inscribed and outside", func(t *testing.T) {
 		assert.True(t, RegPol(Pt(1, 1), Sz(2, 2), 4, Pi/4, 0).ContainsPolygon(Pol(squareVertices())))
@@ -1048,6 +1061,16 @@ func TestRegularPolygon_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestRegularPolygon_IntersectsPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectsRegularPolygon", func(t *testing.T) {
+		for _, rp := range regularPolygonFixtures {
+			for _, q := range polylineFixtures() {
+				assert.Equal(t, rp.IntersectsPolyline(q), q.IntersectsRegularPolygon(rp), fmt.Sprintf("%s → %s: ", rp, q))
+			}
+		}
+	})
+}
+
 func TestRegularPolygon_IntersectsPolygon(t *testing.T) {
 	t.Run("mirrors Polygon.IntersectsRegularPolygon", func(t *testing.T) {
 		for _, rp := range regularPolygonFixtures {
@@ -1154,6 +1177,16 @@ func TestRegularPolygon_IntersectionLine(t *testing.T) {
 		for _, rp := range regularPolygonFixtures {
 			for _, l := range lineFixtures {
 				geomtest.AssertVertices(t, rp.IntersectionLine(l).AppendTo(nil), l.IntersectionRegularPolygon(rp).AppendTo(nil), fmt.Sprintf("%s → %s: ", rp, l))
+			}
+		}
+	})
+}
+
+func TestRegularPolygon_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionRegularPolygon", func(t *testing.T) {
+		for _, rp := range regularPolygonFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, rp.IntersectionPolyline(q), q.IntersectionRegularPolygon(rp), fmt.Sprintf("%s → %s: ", rp, q))
 			}
 		}
 	})

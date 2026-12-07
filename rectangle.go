@@ -493,6 +493,11 @@ func (r Rectangle[T]) ContainsSegment(segment Segment[T]) bool {
 	return r.containsWithin(segment.Start, a, b) && r.containsWithin(segment.End, a, b)
 }
 
+// ContainsPolyline reports whether the path lies entirely in the rectangle, false for an empty one.
+func (r Rectangle[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	return r.ContainsPolygon(Polygon[T](polyline))
+}
+
 // ContainsPolygon reports whether the polygon lies entirely in the rectangle.
 func (r Rectangle[T]) ContainsPolygon(polygon Polygon[T]) bool {
 	if polygon.IsEmpty() {
@@ -577,6 +582,11 @@ func (r Rectangle[T]) IntersectsRay(ray Ray[T]) bool {
 // IntersectsLine reports whether the rectangle and the line share a point.
 func (r Rectangle[T]) IntersectsLine(line Line[T]) bool {
 	return line.IntersectsRectangle(r)
+}
+
+// IntersectsPolyline reports whether the rectangle and the path share a point.
+func (r Rectangle[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.IntersectsRectangle(r)
 }
 
 // IntersectsPolygon reports whether the rectangle and the polygon share a point.
@@ -675,6 +685,12 @@ func (r Rectangle[T]) IntersectionRay(ray Ray[T]) Pair[Point[T]] {
 // Vector.
 func (r Rectangle[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return line.IntersectionRectangle(r)
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (r Rectangle[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionRectangle(r)
 }
 
 // CollideCircle returns how the rectangle meets the circle, as Collide does, and false where they

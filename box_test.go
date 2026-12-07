@@ -767,6 +767,19 @@ func TestBox_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestBox_ContainsPolyline(t *testing.T) {
+	box := Bx(Pt(0, 0), Pt(4, 4))
+
+	t.Run("a path within it", func(t *testing.T) {
+		assert.True(t, box.ContainsPolyline(PolLn([]Point[int]{Pt(1, 1), Pt(3, 1), Pt(3, 3)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, box.ContainsPolyline(PolLn([]Point[int]{Pt(1, 1), Pt(3, 1), Pt(5, 5)})))
+	})
+	testPathAsSegment(t, boxFixtures, Box[float64].ContainsPolyline, Box[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, boxFixtures, Box[float64].ContainsPolyline, Box[float64].ContainsPolygon)
+}
+
 func TestBox_ContainsPolygon(t *testing.T) {
 	t.Run("an empty polygon is enclosed by nothing", func(t *testing.T) {
 		assert.False(t, BoxFromMinMax(Pt(0, 0), Pt(4, 4)).ContainsPolygon(Pol[int](nil)))
@@ -879,6 +892,16 @@ func TestBox_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestBox_IntersectsPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectsBox", func(t *testing.T) {
+		for _, b := range boxFixtures {
+			for _, q := range polylineFixtures() {
+				assert.Equal(t, b.IntersectsPolyline(q), q.IntersectsBox(b), fmt.Sprintf("%s → %s: ", b, q))
+			}
+		}
+	})
+}
+
 func TestBox_IntersectsPolygon(t *testing.T) {
 	t.Run("mirrors Polygon.IntersectsBox", func(t *testing.T) {
 		for _, b := range boxFixtures {
@@ -966,6 +989,16 @@ func TestBox_IntersectionLine(t *testing.T) {
 		for _, b := range boxFixtures {
 			for _, l := range lineFixtures {
 				geomtest.AssertVertices(t, b.IntersectionLine(l).AppendTo(nil), l.IntersectionBox(b).AppendTo(nil), fmt.Sprintf("%s → %s: ", b, l))
+			}
+		}
+	})
+}
+
+func TestBox_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionBox", func(t *testing.T) {
+		for _, b := range boxFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, b.IntersectionPolyline(q), q.IntersectionBox(b), fmt.Sprintf("%s → %s: ", b, q))
 			}
 		}
 	})

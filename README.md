@@ -509,6 +509,8 @@ for step := range route.Every(1) { // a point every unit of length, in one walk
 curve := geom.CubBez(geom.Pt(1.0, 9.0), geom.Pt(1.0, 1.0), geom.Pt(9.0, 1.0), geom.Pt(9.0, 9.0))
 curve.PointAt(0.5)  // (5,3); the parameter is not a fraction of the length
 curve.Polyline(0.2) // a path within the tolerance, to measure the curve by
+
+cone.IntersectsPolyline(route) // true, edge by edge; a curve meets a shape through its Polyline
 ```
 
 ### Coordinates and directions

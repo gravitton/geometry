@@ -292,6 +292,17 @@ func (s Sector[T]) ContainsSegment(segment Segment[T]) bool {
 	return s.containsSegment(segment.Float())
 }
 
+// ContainsPolyline reports whether the path lies entirely in the sector, false for an empty one.
+func (s Sector[T]) ContainsPolyline(polyline Polyline[T]) bool {
+	for edge := range polyline.Edges() {
+		if !s.containsSegment(edge.Float()) {
+			return false
+		}
+	}
+
+	return !polyline.IsEmpty()
+}
+
 // ContainsPolygon reports whether the polygon lies entirely in the sector.
 func (s Sector[T]) ContainsPolygon(polygon Polygon[T]) bool {
 	for edge := range polygon.Edges() {
@@ -365,6 +376,11 @@ func (s Sector[T]) IntersectsRay(ray Ray[T]) bool {
 // IntersectsLine reports whether the sector and the line share a point.
 func (s Sector[T]) IntersectsLine(line Line[T]) bool {
 	return s.IntersectsSegment(line.span(s.minMax()))
+}
+
+// IntersectsPolyline reports whether the sector and the path share a point.
+func (s Sector[T]) IntersectsPolyline(polyline Polyline[T]) bool {
+	return polyline.anyEdge(s.IntersectsSegment)
 }
 
 // IntersectsPolygon reports whether the sector and the polygon share a point.
@@ -472,6 +488,12 @@ func (s Sector[T]) IntersectionRay(ray Ray[T]) []Point[T] {
 // Vector: at most two up to half a turn and up to four past it.
 func (s Sector[T]) IntersectionLine(line Line[T]) []Point[T] {
 	return line.IntersectionSector(s)
+}
+
+// IntersectionPolyline returns the points where the path crosses the boundary, in order along the
+// path.
+func (s Sector[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionSector(s)
 }
 
 // CollideCircle returns how the sector meets the circle, as Collide does, and false where they do

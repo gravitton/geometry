@@ -268,6 +268,11 @@ func (a Arc[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 	return a.IntersectionSegment(line.span(a.minMax()))
 }
 
+// IntersectionPolyline returns the points where the path crosses the arc, in order along the path.
+func (a Arc[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
+	return polyline.IntersectionArc(a)
+}
+
 // crossings returns the fractions along the segment, ascending and clamped to it, at which it
 // crosses the circle on the arc, and how many there are. IntersectionSegment and Segment.HitArc
 // place points from them.

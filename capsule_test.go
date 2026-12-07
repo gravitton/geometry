@@ -451,6 +451,19 @@ func TestCapsule_ContainsSegment(t *testing.T) {
 	})
 }
 
+func TestCapsule_ContainsPolyline(t *testing.T) {
+	capsule := Cap(Pt(0.0, 0.0), Pt(4.0, 0.0), 1.0)
+
+	t.Run("a path within it", func(t *testing.T) {
+		assert.True(t, capsule.ContainsPolyline(PolLn([]Point[float64]{Pt(0.0, 0.5), Pt(2.0, -0.5), Pt(4.0, 0.5)})))
+	})
+	t.Run("a vertex outside", func(t *testing.T) {
+		assert.False(t, capsule.ContainsPolyline(PolLn([]Point[float64]{Pt(0.0, 0.5), Pt(2.0, -0.5), Pt(5.0, 2.0)})))
+	})
+	testPathAsSegment(t, capsuleFixtures, Capsule[float64].ContainsPolyline, Capsule[float64].ContainsSegment)
+	testClosedPathAsPolygon(t, capsuleFixtures, Capsule[float64].ContainsPolyline, Capsule[float64].ContainsPolygon)
+}
+
 func TestCapsule_ContainsPolygon(t *testing.T) {
 	c := Cap(Pt(0, 1), Pt(2, 1), 2)
 
@@ -608,6 +621,18 @@ func TestCapsule_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestCapsule_IntersectsPolyline(t *testing.T) {
+	capsule := Cap(Pt(0.0, 0.0), Pt(4.0, 0.0), 1.0)
+
+	t.Run("a path with an edge crossing the capsule", func(t *testing.T) {
+		assert.True(t, capsule.IntersectsPolyline(PolLn([]Point[float64]{Pt(-1.0, 3.0), Pt(2.0, 3.0), Pt(2.0, -3.0)})))
+	})
+	t.Run("a closed path around the capsule shares no point", func(t *testing.T) {
+		assert.False(t, capsule.IntersectsPolyline(Bx(Pt(-2.0, -2.0), Pt(6.0, 2.0)).Polygon().Polyline()))
+	})
+	testPathAsSegment(t, capsuleFixtures, Capsule[float64].IntersectsPolyline, Capsule[float64].IntersectsSegment)
+}
+
 func TestCapsule_IntersectsPolygon(t *testing.T) {
 	square := Pol(squareVertices())
 
@@ -760,6 +785,16 @@ func TestCapsule_IntersectionLine(t *testing.T) {
 
 	geomtest.AssertVertices(t, capsule.IntersectionLine(Ln(Pt(5.0, 0.0), Vec(0.0, -1.0))).AppendTo(nil), []Point[float64]{Pt(5.0, 2.0), Pt(5.0, -2.0)})
 	assert.Nil(t, capsule.IntersectionLine(Ln(Pt(5.0, 10.0), Vec(1.0, 0.0))).AppendTo(nil))
+}
+
+func TestCapsule_IntersectionPolyline(t *testing.T) {
+	t.Run("mirrors Polyline.IntersectionCapsule", func(t *testing.T) {
+		for _, c := range capsuleFixtures {
+			for _, q := range polylineFixtures() {
+				geomtest.AssertVertices(t, c.IntersectionPolyline(q), q.IntersectionCapsule(c), fmt.Sprintf("%s → %s: ", c, q))
+			}
+		}
+	})
 }
 
 func TestCapsule_CollideCircle(t *testing.T) {

@@ -15,6 +15,8 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ### Added
 - `Pow` returns a number raised to a power with the same bits on every architecture, an integer power of an integer exactly
+- `IntersectsPolyline` and `ContainsPolyline` on `Circle`, `Capsule`, `Sector`, `Polygon`, `Rectangle`, `RegularPolygon` and `Box`, `IntersectsPolyline` on `Segment`, `Ray` and `Line`, and `Polyline.Intersects<Kind>` for each of them and another path, meet a path with the shapes and walls edge by edge, and an arc or a curve through its `Polyline`
+- `Polyline.Intersection<Kind>` and its `Append` form for `Circle`, `Capsule`, `Sector`, `Arc`, `Polyline`, `QuadraticBezier`, `CubicBezier`, `Polygon`, `Rectangle`, `RegularPolygon` and `Box`, with `IntersectionPolyline` on each of them, return the points where a path crosses them in order along the path
 
 ### Changed
 - `Polygon.Triangulate` and `AppendTriangulate` fan a convex polygon from its first vertex, in time linear in its vertices where it grew with their square

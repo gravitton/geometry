@@ -466,6 +466,18 @@ func TestRay_IntersectsLine(t *testing.T) {
 	})
 }
 
+func TestRay_IntersectsPolyline(t *testing.T) {
+	path := PolLn(cornerPath())
+
+	t.Run("a ray reaching the last edge", func(t *testing.T) {
+		assert.True(t, Ry(Pt(-1, 1), Vec(1, 0)).IntersectsPolyline(path))
+	})
+	t.Run("a ray pointing away shares no point", func(t *testing.T) {
+		assert.False(t, Ry(Pt(-1, 1), Vec(-1, 0)).IntersectsPolyline(path))
+	})
+	testPathAsSegment(t, rayFixtures, Ray[float64].IntersectsPolyline, Ray[float64].IntersectsSegment)
+}
+
 func TestRay_IntersectsPolygon(t *testing.T) {
 	square := Pol([]Point[int]{Pt(0, 0), Pt(4, 0), Pt(4, 4), Pt(0, 4)})
 
