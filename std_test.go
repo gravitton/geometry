@@ -126,7 +126,7 @@ func FuzzPowPort(f *testing.F) {
 
 func TestExpPort(t *testing.T) {
 	for _, x := range append(lattice(-750, 750, 2.875), mathComponents...) {
-		assertPorted(t, exp(x), math.Exp(x), spread(math.Exp, x), fmt.Sprintf("%v: ", x))
+		assertPorted(t, exp(x), mathExp(x), spread(mathExp, x), fmt.Sprintf("%v: ", x))
 	}
 }
 
@@ -137,7 +137,7 @@ func FuzzExpPort(f *testing.F) {
 	f.Add(-745.0)
 
 	f.Fuzz(func(t *testing.T, x float64) {
-		assertPorted(t, exp(x), math.Exp(x), spread(math.Exp, x), fmt.Sprintf("%v: ", x))
+		assertPorted(t, exp(x), mathExp(x), spread(mathExp, x), fmt.Sprintf("%v: ", x))
 	})
 }
 
@@ -221,6 +221,16 @@ func mathFuses() bool {
 
 // spread returns how far the function moves from x to the floats beside it, the error a fused
 // product may make in it, and zero where they give NaN.
+// mathExp returns math.Exp, but where the assembly of amd64 rounds x/ln2 to 1024 and gives +Inf for
+// a power still below the largest float64, twice the power of x less ln2, which doubles exactly.
+func mathExp(x float64) float64 {
+	if power := math.Exp(x); !math.IsInf(power, 1) || x > math.Log(math.MaxFloat64) {
+		return power
+	}
+
+	return 2 * math.Exp(x-math.Ln2)
+}
+
 func spread(function func(float64) float64, x float64) float64 {
 	var widest float64
 	for _, beside := range []float64{math.Nextafter(x, math.Inf(-1)), math.Nextafter(x, math.Inf(1))} {
