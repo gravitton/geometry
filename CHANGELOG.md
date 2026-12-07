@@ -16,6 +16,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 ### Added
 - `Pow` returns a number raised to a power with the same bits on every architecture, an integer power of an integer exactly
 
+### Changed
+- `Polygon.Triangulate` and `AppendTriangulate` fan a convex polygon from its first vertex, in time linear in its vertices where it grew with their square
+
 ## [v1.24.0](https://github.com/gravitton/geometry/compare/v1.23.0...v1.24.0) (2026-12-02)
 
 ### Added

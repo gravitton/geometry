@@ -932,9 +932,9 @@ func TestPolygon_AppendSimplify(t *testing.T) {
 }
 
 func TestPolygon_Triangulate(t *testing.T) {
-	t.Run("a square is cut into two triangles wound as it is", func(t *testing.T) {
-		assert.Equal(t, Pol(squareVertices()).Triangulate(), []int{3, 0, 1, 2, 3, 1})
-		assert.Equal(t, Pol(reverse(squareVertices())).Triangulate(), []int{3, 0, 1, 2, 3, 1})
+	t.Run("a convex polygon is fanned from its first vertex, wound as it is", func(t *testing.T) {
+		assert.Equal(t, Pol(squareVertices()).Triangulate(), []int{0, 1, 2, 0, 2, 3})
+		assert.Equal(t, Pol(reverse(squareVertices())).Triangulate(), []int{0, 1, 2, 0, 2, 3})
 	})
 	t.Run("a notch is not filled in", func(t *testing.T) {
 		notched := Pol(notchedVertices())
@@ -947,11 +947,12 @@ func TestPolygon_Triangulate(t *testing.T) {
 		straight := Pol([]Point[int]{Pt(0, 0), Pt(2, 0), Pt(4, 0), Pt(4, 4), Pt(0, 4)})
 		repeated := Pol([]Point[int]{Pt(0, 0), Pt(4, 0), Pt(4, 0), Pt(4, 4), Pt(0, 4)})
 		spike := Pol([]Point[int]{Pt(0, 0), Pt(4, 0), Pt(4, 4), Pt(4, 6), Pt(4, 4), Pt(0, 4)})
+		dented := Pol([]Point[int]{Pt(0, 0), Pt(2, 0), Pt(4, 0), Pt(4, 4), Pt(2, 2), Pt(0, 4)})
 
-		assert.Equal(t, straight.Triangulate(), []int{4, 0, 1, 3, 4, 1, 2, 3, 1})
-		assert.Equal(t, repeated.Triangulate(), []int{4, 0, 1, 3, 4, 1})
+		assert.Equal(t, straight.Triangulate(), []int{0, 2, 3, 0, 3, 4})
+		assert.Equal(t, repeated.Triangulate(), []int{0, 2, 3, 0, 3, 4})
 		assert.Equal(t, spike.Triangulate(), []int{5, 0, 1, 4, 5, 1})
-		for _, p := range []Polygon[int]{straight, repeated, spike} {
+		for _, p := range []Polygon[int]{straight, repeated, spike, dented} {
 			assertTriangles(t, p, p.Triangulate(), fmt.Sprintf("%s: ", p))
 		}
 	})
@@ -1003,7 +1004,7 @@ func TestPolygon_AppendTriangulate(t *testing.T) {
 	notched := Pol(notchedVertices())
 
 	t.Run("appends the triangles after the indices in dst", func(t *testing.T) {
-		assert.Equal(t, Pol(squareVertices()).AppendTriangulate([]int{9}), []int{9, 3, 0, 1, 2, 3, 1})
+		assert.Equal(t, Pol(squareVertices()).AppendTriangulate([]int{9}), []int{9, 0, 1, 2, 0, 2, 3})
 	})
 	t.Run("fewer than three vertices leaves dst as it is", func(t *testing.T) {
 		assert.Equal(t, Polygon[int]{}.AppendTriangulate([]int{9}), []int{9})

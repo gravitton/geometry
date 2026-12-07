@@ -433,7 +433,8 @@ func (p Polygon[T]) AppendSimplify(dst []Point[T], tolerance float64) []Point[T]
 // less two. A polygon of fewer than three vertices or enclosing no area gives nil.
 //
 // The polygon is taken to be simple by IsSimple: a self-intersecting one is left partly unfilled.
-// The cost grows with the square of the vertex count, and with its cube at worst.
+// A convex polygon is fanned from its first vertex at a cost linear in the vertex count; for any
+// other the cost grows with the square of the vertex count, and with its cube at worst.
 func (p Polygon[T]) Triangulate() []int {
 	return p.AppendTriangulate(nil)
 }
@@ -455,6 +456,9 @@ func (p Polygon[T]) AppendTriangulate(dst []int) []int {
 	from := len(dst)
 	dst = slices.Grow(dst, 3*(n-2))[:from+3*(n-2)]
 	triangles := dst[from:]
+	if p.IsConvex() {
+		return dst[:from+p.fan(triangles, sense)]
+	}
 
 	left := triangles[len(triangles)-n:]
 	for i := range left {
@@ -631,6 +635,20 @@ func (p Polygon[T]) appendKept(dst []Point[T], from, to int, tolerance float64) 
 	dst, after := p.appendKept(dst, farthest, to, tolerance)
 
 	return dst, before + farthest/n + after
+}
+
+// fan fills the triangles from the first vertex to every edge it is not on, wound as sense says,
+// and returns how many indices it filled.
+func (p Polygon[T]) fan(triangles []int, sense float64) int {
+	count := 0
+	for i := 2; i < len(p.Points); i++ {
+		if sense*p.turn(p.Points[0], p.Points[i-1], p.Points[i]) > 0 {
+			triangles[count], triangles[count+1], triangles[count+2] = 0, i-1, i
+			count += 3
+		}
+	}
+
+	return count
 }
 
 // cuts reports whether the diagonal from a to c cuts off the ear at b: no other vertex left, by
