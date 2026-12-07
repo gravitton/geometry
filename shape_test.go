@@ -628,6 +628,16 @@ func TestDistance(t *testing.T) {
 			sinkBool = Distance(rectangle, ellipse) > 0
 		}, 0)
 	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(9.0, 0.0), Sz(2.0, 1.0), 0.2)
+
+		assert.Allocates(t, func() {
+			sinkBool = Distance(polygon, ellipse) > 0
+		}, 0)
+		assert.Allocates(t, func() {
+			sinkBool = Distance(ellipse, sector) > 0
+		}, 0)
+	})
 }
 
 func TestDistanceSquared(t *testing.T) {
@@ -797,6 +807,17 @@ func TestNearest(t *testing.T) {
 			sinkBool = first == second
 
 			first, second = Nearest(circle, rectangle)
+			sinkBool = first == second
+		}, 0)
+	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(9.0, 0.0), Sz(2.0, 1.0), 0.2)
+
+		assert.Allocates(t, func() {
+			first, second := Nearest(polygon, ellipse)
+			sinkBool = first == second
+
+			first, second = Nearest(ellipse, sector)
 			sinkBool = first == second
 		}, 0)
 	})
@@ -1010,6 +1031,16 @@ func TestContains(t *testing.T) {
 		}, 0)
 		assert.Allocates(t, func() {
 			sinkBool = Contains(box, ellipse)
+		}, 0)
+	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(1.0, 1.0), Sz(1.0, 0.5), 0.2)
+
+		assert.Allocates(t, func() {
+			sinkBool = Contains(polygon, ellipse)
+		}, 0)
+		assert.Allocates(t, func() {
+			sinkBool = Contains(sector, ellipse)
 		}, 0)
 	})
 }
@@ -1226,6 +1257,16 @@ func TestIntersects(t *testing.T) {
 		}, 0)
 		assert.Allocates(t, func() {
 			sinkBool = Intersects(rectangle, ellipse)
+		}, 0)
+	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(9.0, 0.0), Sz(2.0, 1.0), 0.2)
+
+		assert.Allocates(t, func() {
+			sinkBool = Intersects(polygon, ellipse)
+		}, 0)
+		assert.Allocates(t, func() {
+			sinkBool = Intersects(ellipse, sector)
 		}, 0)
 	})
 }
@@ -1524,6 +1565,16 @@ func TestCollide(t *testing.T) {
 			_, sinkBool = Collide(rectangle, ellipse)
 		}, 0)
 	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(1.0, 1.0), Sz(2.0, 1.0), 0.2)
+
+		assert.Allocates(t, func() {
+			_, sinkBool = Collide(polygon, ellipse)
+		}, 0)
+		assert.Allocates(t, func() {
+			_, sinkBool = Collide(ellipse, sector)
+		}, 0)
+	})
 }
 
 func BenchmarkCollide(b *testing.B) {
@@ -1807,6 +1858,16 @@ func TestSweep(t *testing.T) {
 			_, sinkBool = Sweep(circle, Vec(10.0, 0.0), wall)
 		}, 0)
 	})
+	t.Run("allocates nothing for shapes given as values", func(t *testing.T) {
+		polygon, sector, ellipse := Pol(cornerVertices()), Sect(Pt(0.0, 0.0), 3.0, 0, 5), Ell(Pt(-9.0, 0.0), Sz(2.0, 1.0), 0.2)
+
+		assert.Allocates(t, func() {
+			_, sinkBool = Sweep(ellipse, Vec(20.0, 1.0), polygon)
+		}, 0)
+		assert.Allocates(t, func() {
+			_, sinkBool = Sweep(ellipse, Vec(20.0, 1.0), sector)
+		}, 0)
+	})
 }
 
 func BenchmarkSweep(b *testing.B) {
@@ -1973,6 +2034,17 @@ func TestRaycast(t *testing.T) {
 		}, 0)
 		assert.Allocates(t, func() {
 			_, sinkBool = Raycast(ray, ellipse)
+		}, 0)
+		assert.Allocates(t, func() {
+			_, sinkBool = Raycast(ray, foreign)
+		}, 0)
+	})
+	t.Run("allocates nothing for a shape given as a value", func(t *testing.T) {
+		polygon, foreign := Pol(cornerVertices()), foreignShape[float64]{Ell(Pt(3.0, 0.0), Sz(2.0, 1.0), 0.2)}
+		ray := Ry(Pt(-10.0, 0.0), Vec(1.0, 0.0))
+
+		assert.Allocates(t, func() {
+			_, sinkBool = Raycast(ray, polygon)
 		}, 0)
 		assert.Allocates(t, func() {
 			_, sinkBool = Raycast(ray, foreign)

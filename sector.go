@@ -649,7 +649,7 @@ func (s Sector[T]) containsArc(arc Arc[float64]) bool {
 
 // containsSupport reports whether a sector past half a turn holds a shape no Contains method names:
 // its circle holds the shape, and the notch reaches no deeper into it than the tolerance.
-func (s Sector[T]) containsSupport(shape Shape[T]) bool {
+func (s Sector[T]) containsSupport[S Shape[T]](shape S) bool {
 	if !containsSupport[T](s.Circle(), shape) {
 		return false
 	}
@@ -666,6 +666,22 @@ func (s Sector[T]) containsSupport(shape Shape[T]) bool {
 	_, depth := notch.depth()
 
 	return depth <= notch.tolerance()
+}
+
+// intersectsHalves reports whether a sector past half a turn and a shape share a point, by its
+// halves, so the notch is not filled in.
+func (s Sector[T]) intersectsHalves[S Shape[T]](shape S) bool {
+	halves := s.halves()
+
+	return Intersects[T](halves[0], shape) || Intersects[T](halves[1], shape)
+}
+
+// distanceSquaredHalves returns the squared distance between a sector past half a turn and a
+// shape, the nearer of its halves.
+func (s Sector[T]) distanceSquaredHalves[S Shape[T]](shape S) float64 {
+	halves := s.halves()
+
+	return min(DistanceSquared[T](halves[0], shape), DistanceSquared[T](halves[1], shape))
 }
 
 // liesLeftOf reports whether the sector lies on the left of the line through the edge, the inside

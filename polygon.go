@@ -1226,7 +1226,7 @@ func (p Polygon[T]) AppendUnion(dst []Point[T], polygon Polygon[T]) []Point[T] {
 // tolerance, and the polygon contains the middle of its supports along X. A shape across a notch is
 // not held, however thin, and one touching a reflex or repeated vertex may answer either way within
 // the tolerance.
-func (p Polygon[T]) containsSupport(shape Shape[T]) bool {
+func (p Polygon[T]) containsSupport[S Shape[T]](shape S) bool {
 	reversed := p.twiceArea() < 0
 	bounds := shape.Bounds()
 	for edge := range p.Edges() {
@@ -1257,7 +1257,7 @@ func (p Polygon[T]) containsSupport(shape Shape[T]) bool {
 // intersectsSupport reports whether the polygon, one with a vertex, and a shape no Intersects
 // method names share a point: a vertex inside the shape, a point of the shape inside the polygon,
 // or an edge meeting the shape by their supports, so a notch is not filled in.
-func (p Polygon[T]) intersectsSupport(shape Shape[T]) bool {
+func (p Polygon[T]) intersectsSupport[S Shape[T]](shape S) bool {
 	if shape.Contains(p.Points[0]) || p.containsPoint(shape.Support(Vector[float64]{1, 0}), 0) {
 		return true
 	}
@@ -1271,11 +1271,22 @@ func (p Polygon[T]) intersectsSupport(shape Shape[T]) bool {
 	return false
 }
 
+// distanceSquaredSupport returns the squared distance between the polygon, one that is not convex,
+// and a shape, the least over its edges, so a notch is not filled in.
+func (p Polygon[T]) distanceSquaredSupport[S Shape[T]](shape S) float64 {
+	gap := math.Inf(1)
+	for edge := range p.Edges() {
+		gap = min(gap, DistanceSquared[T](edge, shape))
+	}
+
+	return gap
+}
+
 // nearestSupport returns the nearest points of the polygon, one that is not convex, and a shape, by
 // the first edge of the least distance, so a notch is not filled in. Where they intersect with no
 // edge reaching the shape, the shape lies within the polygon and both points are its point nearest
 // the first vertex.
-func (p Polygon[T]) nearestSupport(shape Shape[T], intersects bool) (Point[T], Point[T]) {
+func (p Polygon[T]) nearestSupport[S Shape[T]](shape S, intersects bool) (Point[T], Point[T]) {
 	var nearest Segment[T]
 
 	gap := math.Inf(1)

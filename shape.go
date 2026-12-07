@@ -16,10 +16,13 @@ import (
 // Distance and Nearest take a Circle against any other shape by the distance of that shape to its
 // center. Any other pair, an Ellipse or a shape of another package among them, is known by its
 // Support, which sees a shape as convex, so a non-convex Polygon, and an integer RegularPolygon its
-// rounding dented, is taken edge by edge and a Sector past half a turn as its two halves. Such a pair is measured in float64, two shapes touching
-// within the tolerance may answer either way, and for an integer T only outlines meeting on the
-// lattice touch. An empty polygon, here and in the functions that take shapes, is a Polygon or a
-// RegularPolygon of no vertices.
+// rounding dented, is taken edge by edge and a Sector past half a turn as its two halves. Such a
+// pair is measured in float64, two shapes touching within the tolerance may answer either way, and
+// for an integer T only outlines meeting on the lattice touch. An empty polygon, here and in the
+// functions that take shapes, is a Polygon or a RegularPolygon of no vertices.
+//
+// The functions take the shapes as type parameters, so a shape given as its own type stays where
+// it is, and none of them allocates but for a dented RegularPolygon.
 //
 // Ray and Line have no Bounds and no Support, so they are no Shape: they test shapes by their own
 // methods, and a Ray also through Raycast.
@@ -41,39 +44,36 @@ type Shape[T Number] interface {
 // a Sector past half a turn the nearer of its halves. An empty polygon is infinitely far from
 // everything. The other pairs are measured by their supports: two outlines to the rounding of the
 // arithmetic, and a round shape to within the tolerance.
-//
-// Both arguments escape to the heap, and a non-convex polygon allocates for every edge it is
-// measured by.
-func Distance[T Number](a, b Shape[T]) float64 {
-	return math.Sqrt(DistanceSquared(a, b))
+func Distance[T Number, A, B Shape[T]](a A, b B) float64 {
+	return math.Sqrt(DistanceSquared[T](a, b))
 }
 
 // DistanceSquared returns the square of Distance.
-func DistanceSquared[T Number](a, b Shape[T]) float64 {
-	switch kind := a.(type) {
+func DistanceSquared[T Number, A, B Shape[T]](a A, b B) float64 {
+	switch kind := any(a).(type) {
 	case Circle[T]:
-		if other, ok := b.(Circle[T]); ok {
+		if other, ok := any(b).(Circle[T]); ok {
 			return kind.DistanceSquaredToCircle(other)
 		}
 	case Capsule[T]:
-		if other, ok := b.(Capsule[T]); ok {
+		if other, ok := any(b).(Capsule[T]); ok {
 			return kind.DistanceSquaredToCapsule(other)
 		}
 	case Sector[T]:
-		if other, ok := b.(Sector[T]); ok {
+		if other, ok := any(b).(Sector[T]); ok {
 			return kind.DistanceSquaredToSector(other)
 		}
 	case Segment[T]:
-		if other, ok := b.(Segment[T]); ok {
+		if other, ok := any(b).(Segment[T]); ok {
 			return kind.DistanceSquaredToSegment(other)
 		}
 	case Box[T]:
-		if other, ok := b.(Box[T]); ok {
+		if other, ok := any(b).(Box[T]); ok {
 			return kind.DistanceSquaredToBox(other)
 		}
 	}
 
-	if Intersects(a, b) {
+	if Intersects[T](a, b) {
 		return 0
 	}
 
@@ -81,26 +81,28 @@ func DistanceSquared[T Number](a, b Shape[T]) float64 {
 		return math.Inf(1)
 	}
 
-	if circle, other, ok := eitherCircle(a, b); ok {
-		distanceSquared, radius := other.DistanceSquaredTo(circle.Center), float64(circle.Radius)
-		gap := (distanceSquared - float64(radius*radius)) / (math.Sqrt(distanceSquared) + radius)
-
-		return gap * gap
+	if circle, ok := any(a).(Circle[T]); ok {
+		return circle.distanceSquaredToShape(b)
 	}
 
-	if polygon, other, ok := eitherNonConvex(a, b); ok {
-		gap := math.Inf(1)
-		for edge := range polygon.Edges() {
-			gap = min(gap, DistanceSquared[T](edge, other))
-		}
-
-		return gap
+	if circle, ok := any(b).(Circle[T]); ok {
+		return circle.distanceSquaredToShape(a)
 	}
 
-	if sector, other, ok := eitherReflex(a, b); ok {
-		halves := sector.halves()
+	if polygon, ok := nonConvex(a); ok {
+		return polygon.distanceSquaredSupport(b)
+	}
 
-		return min(DistanceSquared[T](halves[0], other), DistanceSquared[T](halves[1], other))
+	if polygon, ok := nonConvex(b); ok {
+		return polygon.distanceSquaredSupport(a)
+	}
+
+	if sector, ok := reflex(a); ok {
+		return sector.distanceSquaredHalves(b)
+	}
+
+	if sector, ok := reflex(b); ok {
+		return sector.distanceSquaredHalves(a)
 	}
 
 	difference := minkowskiBetween[T](a, b)
@@ -114,28 +116,22 @@ func DistanceSquared[T Number](a, b Shape[T]) float64 {
 // returned, which may differ with the shapes swapped. An empty polygon gives two zero points.
 //
 // Apart from a Circle, the pair is found by supports to within the tolerance, so it can differ by
-// that much from a Distance measured in closed form. Both arguments escape to the heap, and a
-// non-convex polygon allocates for every edge it is measured by.
-func Nearest[T Number](a, b Shape[T]) (Point[T], Point[T]) {
+// that much from a Distance measured in closed form.
+func Nearest[T Number, A, B Shape[T]](a A, b B) (Point[T], Point[T]) {
 	if isEmpty(a) || isEmpty(b) {
 		return Point[T]{}, Point[T]{}
 	}
 
-	intersects := Intersects(a, b)
+	intersects := Intersects[T](a, b)
 
-	if circle, other, ok := eitherCircle(a, b); ok {
-		point := other.Nearest(circle.Center)
+	if circle, ok := any(a).(Circle[T]); ok {
+		return circle.nearestShape(b, intersects)
+	}
 
-		own := point
-		if !intersects {
-			own = circle.Nearest(point)
-		}
+	if circle, ok := any(b).(Circle[T]); ok {
+		second, first := circle.nearestShape(a, intersects)
 
-		if _, first := a.(Circle[T]); first {
-			return own, point
-		}
-
-		return point, own
+		return first, second
 	}
 
 	if polygon, ok := nonConvex(a); ok {
@@ -158,7 +154,7 @@ func Nearest[T Number](a, b Shape[T]) (Point[T], Point[T]) {
 	}
 
 	if _, ok := reflex(b); ok {
-		second, first := Nearest(b, a)
+		second, first := Nearest[T](b, a)
 
 		return first, second
 	}
@@ -184,24 +180,48 @@ func Nearest[T Number](a, b Shape[T]) (Point[T], Point[T]) {
 // Ellipse holds one Equal to it, but not one a little smaller or the same ellipse turned by a half
 // turn, and shapes clear of each other by a small part of their size are decided correctly. A shape
 // in the notch of a non-convex Polygon or of a Sector past half a turn is not held.
-//
-// Both arguments escape to the heap.
-func Contains[T Number](outer, inner Shape[T]) bool {
-	if shape, ok := outer.(container[T]); ok && isKind(outer) {
-		return containsKinds[T](shape, inner)
+func Contains[T Number, A, B Shape[T]](outer A, inner B) bool {
+	switch kind := any(outer).(type) {
+	case Circle[T]:
+		return containsKinds[T](kind, inner)
+	case Capsule[T]:
+		return containsKinds[T](kind, inner)
+	case Sector[T]:
+		return containsKinds[T](kind, inner)
+	case Polygon[T]:
+		return containsKinds[T](kind, inner)
+	case Rectangle[T]:
+		return containsKinds[T](kind, inner)
+	case RegularPolygon[T]:
+		return containsKinds[T](kind, inner)
+	case Box[T]:
+		return containsKinds[T](kind, inner)
 	}
 
 	return contains[T](outer, inner)
 }
 
 // Intersects reports whether the shapes share a point. An empty polygon intersects nothing, and the
-// notch of a non-convex Polygon or of a Sector past half a turn is not filled in.
-//
-// Both arguments escape to the heap, so a loop that knows its types calls the named method instead.
-// A pointer to a shape of this package counts as a shape of another package.
-func Intersects[T Number](a, b Shape[T]) bool {
-	if shape, ok := a.(intersector[T]); ok && isKind(a) {
-		return intersectsKinds[T](shape, b)
+// notch of a non-convex Polygon or of a Sector past half a turn is not filled in. A pointer to a
+// shape of this package counts as a shape of another package.
+func Intersects[T Number, A, B Shape[T]](a A, b B) bool {
+	switch kind := any(a).(type) {
+	case Circle[T]:
+		return intersectsKinds[T](kind, b)
+	case Capsule[T]:
+		return intersectsKinds[T](kind, b)
+	case Sector[T]:
+		return intersectsKinds[T](kind, b)
+	case Segment[T]:
+		return intersectsKinds[T](kind, b)
+	case Polygon[T]:
+		return intersectsKinds[T](kind, b)
+	case Rectangle[T]:
+		return intersectsKinds[T](kind, b)
+	case RegularPolygon[T]:
+		return intersectsKinds[T](kind, b)
+	case Box[T]:
+		return intersectsKinds[T](kind, b)
 	}
 
 	return intersects[T](a, b)
@@ -224,18 +244,30 @@ func Intersects[T Number](a, b Shape[T]) bool {
 // A non-convex Polygon meets edge by edge, so a shape in a notch is parted from the sides of the
 // notch: the contact is the deepest with the edges the other crosses, which may leave the two
 // overlapping at another edge, and a shape inside crossing no edge parts from the hull. Of two such
-// polygons the edges of one meet, the same one whichever is given first, and an Ellipse or a shape
-// of another package allocates for each edge it crosses. A Sector past half a turn meets as its two
-// halves, the deeper of the two, so a shape lying deep across the cut between them is parted from
-// one half into the other.
-//
-// Both shapes escape to the heap, so a loop that knows its types calls the named method instead.
-func Collide[T Number](a, b Shape[T]) (Contact[T], bool) {
-	if shape, ok := a.(collider[T]); ok && isKind(a) {
-		return collideKinds[T](shape, b)
+// polygons the edges of one meet, the same one whichever is given first. A Sector past half a turn
+// meets as its two halves, the deeper of the two, so a shape lying deep across the cut between them
+// is parted from one half into the other.
+func Collide[T Number, A, B Shape[T]](a A, b B) (Contact[T], bool) {
+	switch kind := any(a).(type) {
+	case Circle[T]:
+		return collideKinds[T](kind, b)
+	case Capsule[T]:
+		return collideKinds[T](kind, b)
+	case Sector[T]:
+		return collideKinds[T](kind, b)
+	case Segment[T]:
+		return collideKinds[T](kind, b)
+	case Polygon[T]:
+		return collideKinds[T](kind, b)
+	case Rectangle[T]:
+		return collideKinds[T](kind, b)
+	case RegularPolygon[T]:
+		return collideKinds[T](kind, b)
+	case Box[T]:
+		return collideKinds[T](kind, b)
 	}
 
-	return collide[T](a, b, Intersects(a, b))
+	return collide[T](a, b, Intersects[T](a, b))
 }
 
 // Sweep returns where the first shape first touches the second while it moves by the motion, and
@@ -246,13 +278,12 @@ func Collide[T Number](a, b Shape[T]) (Contact[T], bool) {
 // The fraction stops within the tolerance short of the touch, which for an integer T is that of
 // float64, and a motion along a side that never closes on it reaches nothing. Where two sides meet
 // flat, the point is one point of the contact. A non-convex Polygon is swept edge by edge, a Sector
-// past half a turn as its two halves, and an empty polygon reaches and is reached by nothing. Both
-// shapes escape to the heap.
-func Sweep[T Number](a Shape[T], motion Vector[T], b Shape[T]) (Hit[T], bool) {
+// past half a turn as its two halves, and an empty polygon reaches and is reached by nothing.
+func Sweep[T Number, A, B Shape[T]](a A, motion Vector[T], b B) (Hit[T], bool) {
 	var first Hit[T]
 
 	found := false
-	if Intersects(a, b) || isEmpty(a) || isEmpty(b) {
+	if Intersects[T](a, b) || isEmpty(a) || isEmpty(b) {
 		return first, false
 	}
 
@@ -304,9 +335,9 @@ func Sweep[T Number](a Shape[T], motion Vector[T], b Shape[T]) (Hit[T], bool) {
 // the shape hits nothing, unless the shape is a Polygon or a Sector past half a turn the ray comes
 // back into after leaving it, so a ray reflected where it hit reaches the shape again across a
 // notch. A shape of another package is reached as Sweep reaches it, within the tolerance, a touch
-// in passing left out. The shape escapes to the heap.
-func Raycast[T Number](ray Ray[T], shape Shape[T]) (Hit[T], bool) {
-	switch kind := shape.(type) {
+// in passing left out.
+func Raycast[T Number, S Shape[T]](ray Ray[T], shape S) (Hit[T], bool) {
+	switch kind := any(shape).(type) {
 	case Circle[T]:
 		return ray.HitCircle(kind)
 	case Capsule[T]:
@@ -332,14 +363,14 @@ func Raycast[T Number](ray Ray[T], shape Shape[T]) (Hit[T], bool) {
 	}
 
 	bounds := shape.Bounds()
-	origin := minkowski[T, Shape[T], Shape[T]]{b: shape, offset: ray.Origin.Float().Vector()}
+	origin := minkowski[T, Shape[T], S]{b: shape, offset: ray.Origin.Float().Vector()}
 
 	return ray.rescale(origin.sweep(ray.reach(bounds.Min, bounds.Max).Vector().Float()))
 }
 
 // intersector is a shape with an Intersects method for each of the eight kinds Intersects
-// dispatches on, which every shape but Ellipse has. Intersects reads it only on a kind isKind
-// names, so a shape of another package with the same methods is not taken for one.
+// dispatches on, which every shape but Ellipse has. Intersects passes it only the kinds it switches
+// on, so a shape of another package with the same methods is not taken for one.
 type intersector[T Number] interface {
 	Shape[T]
 	IntersectsCircle(circle Circle[T]) bool
@@ -353,8 +384,8 @@ type intersector[T Number] interface {
 }
 
 // container is a shape with a Contains method for each of the eight kinds Contains dispatches on,
-// which every shape with an area but Ellipse has. Contains reads it only on a kind isKind names, so
-// a shape of another package with the same methods is not taken for one.
+// which every shape with an area but Ellipse has. Contains passes it only the kinds it switches on,
+// so a shape of another package with the same methods is not taken for one.
 type container[T Number] interface {
 	Shape[T]
 	ContainsCircle(circle Circle[T]) bool
@@ -368,7 +399,7 @@ type container[T Number] interface {
 }
 
 // collider is a shape with the Collide method for each of the eight kinds Collide dispatches on,
-// which every kind Intersects names has. Collide reads it only on a kind isKind names.
+// which every kind Intersects names has. Collide passes it only the kinds it switches on.
 type collider[T Number] interface {
 	Shape[T]
 	CollideCircle(circle Circle[T]) (Contact[T], bool)
@@ -409,8 +440,8 @@ func intersectsKinds[T Number, A intersector[T], B Shape[T]](a A, b B) bool {
 // intersects reports whether the shapes share a point on their supports, a segment and an Ellipse
 // by the segment, a circle by its distance to the other, a non-convex Polygon edge by edge and a
 // Sector past half a turn by its halves.
-func intersects[T Number](a, b Shape[T]) bool {
-	if segment, ellipse, ok := eitherSegmentEllipse(a, b); ok {
+func intersects[T Number, A, B Shape[T]](a A, b B) bool {
+	if segment, ellipse, ok := eitherSegmentEllipse[T](a, b); ok {
 		return segment.IntersectsEllipse(ellipse)
 	}
 
@@ -418,18 +449,28 @@ func intersects[T Number](a, b Shape[T]) bool {
 		return false
 	}
 
-	if circle, other, ok := eitherCircle(a, b); ok {
-		return circle.containsSquared(other.DistanceSquaredTo(circle.Center), other.Bounds().magnitude())
+	if circle, ok := any(a).(Circle[T]); ok {
+		return circle.intersectsShape(b)
 	}
 
-	if polygon, other, ok := eitherNonConvex(a, b); ok {
-		return polygon.intersectsSupport(other)
+	if circle, ok := any(b).(Circle[T]); ok {
+		return circle.intersectsShape(a)
 	}
 
-	if sector, other, ok := eitherReflex(a, b); ok {
-		halves := sector.halves()
+	if polygon, ok := nonConvex(a); ok {
+		return polygon.intersectsSupport(b)
+	}
 
-		return Intersects[T](halves[0], other) || Intersects[T](halves[1], other)
+	if polygon, ok := nonConvex(b); ok {
+		return polygon.intersectsSupport(a)
+	}
+
+	if sector, ok := reflex(a); ok {
+		return sector.intersectsHalves(b)
+	}
+
+	if sector, ok := reflex(b); ok {
+		return sector.intersectsHalves(a)
 	}
 
 	return minkowskiBetween[T](a, b).intersects()
@@ -463,13 +504,13 @@ func containsKinds[T Number, A container[T], B Shape[T]](outer A, inner B) bool 
 // contains reports whether the inner shape lies in the outer one on their supports, a non-convex
 // Polygon and a Sector past half a turn edge by edge and half by half, and an Ellipse holding one
 // Equal to it.
-func contains[T Number](outer, inner Shape[T]) bool {
+func contains[T Number, A, B Shape[T]](outer A, inner B) bool {
 	if isEmpty(outer) || isEmpty(inner) {
 		return false
 	}
 
-	if ellipse, ok := outer.(Ellipse[T]); ok {
-		if other, ok := inner.(Ellipse[T]); ok && ellipse.Equal(other) {
+	if ellipse, ok := any(outer).(Ellipse[T]); ok {
+		if other, ok := any(inner).(Ellipse[T]); ok && ellipse.Equal(other) {
 			return true
 		}
 	}
@@ -482,12 +523,11 @@ func contains[T Number](outer, inner Shape[T]) bool {
 		return sector.containsSupport(inner)
 	}
 
-	return containsSupport(outer, inner)
+	return containsSupport[T](outer, inner)
 }
 
 // collideKinds returns how the shapes meet by the Collide method of the first naming the kind of
-// the second, so a pair of kinds this package names meets with neither shape escaping, and any
-// other second shape on the supports.
+// the second, and any other second shape on the supports.
 func collideKinds[T Number, A collider[T], B Shape[T]](a A, b B) (Contact[T], bool) {
 	switch kind := any(b).(type) {
 	case Circle[T]:
@@ -513,8 +553,7 @@ func collideKinds[T Number, A collider[T], B Shape[T]](a A, b B) (Contact[T], bo
 
 // collide returns how the shapes meet on their supports, and false where they do not intersect as
 // given: a non-convex Polygon edge by edge, a Sector past half a turn by the deeper of its halves,
-// and any other pair on the difference of the two. Held as the types they are given in, neither
-// shape escapes.
+// and any other pair on the difference of the two.
 func collide[T Number, A, B Shape[T]](a A, b B, intersecting bool) (Contact[T], bool) {
 	if !intersecting {
 		return Contact[T]{}, false
@@ -564,32 +603,6 @@ func collide[T Number, A, B Shape[T]](a A, b B, intersecting bool) (Contact[T], 
 	return Contact[T]{normal, depth, difference.contact(normal)}, true
 }
 
-// isKind reports whether the shape is one of the kinds this package names with the methods of an
-// intersector, a container or a collider, the only shapes Intersects, Contains and Collide read
-// named methods of. An Ellipse has none of them, so it is not among them.
-func isKind[T Number](shape Shape[T]) bool {
-	switch shape.(type) {
-	case Circle[T]:
-		return true
-	case Capsule[T]:
-		return true
-	case Sector[T]:
-		return true
-	case Segment[T]:
-		return true
-	case Polygon[T]:
-		return true
-	case Rectangle[T]:
-		return true
-	case RegularPolygon[T]:
-		return true
-	case Box[T]:
-		return true
-	default:
-		return false
-	}
-}
-
 // isEmpty reports whether the shape is a polygon or regular polygon of no vertices, which is
 // nowhere though its Support still gives a point.
 func isEmpty[T Number](shape Shape[T]) bool {
@@ -618,29 +631,6 @@ func eitherSegmentEllipse[T Number](a, b Shape[T]) (Segment[T], Ellipse[T], bool
 	return segment, ellipse, ok && isEllipse
 }
 
-// eitherCircle returns whichever shape is a circle, the first where both are, with the other one.
-func eitherCircle[T Number](a, b Shape[T]) (Circle[T], Shape[T], bool) {
-	if circle, ok := a.(Circle[T]); ok {
-		return circle, b, true
-	}
-
-	circle, ok := b.(Circle[T])
-
-	return circle, a, ok
-}
-
-// eitherNonConvex returns whichever shape is a non-convex polygon, the first where both are, with
-// the other one.
-func eitherNonConvex[T Number](a, b Shape[T]) (Polygon[T], Shape[T], bool) {
-	if polygon, ok := nonConvex(a); ok {
-		return polygon, b, true
-	}
-
-	polygon, ok := nonConvex(b)
-
-	return polygon, a, ok
-}
-
 // nonConvex returns the shape as a polygon that is not IsConvex, notched, self-crossing or
 // enclosing no area, whose Support, that of its hull, would fill it in: a Polygon, or an integer
 // RegularPolygon whose rounding dented it, as its Polygon. A float one is convex to within
@@ -656,18 +646,6 @@ func nonConvex[T Number](shape Shape[T]) (Polygon[T], bool) {
 	}
 
 	return Polygon[T]{}, false
-}
-
-// eitherReflex returns whichever shape is a sector past half a turn, the first where both are, with
-// the other one.
-func eitherReflex[T Number](a, b Shape[T]) (Sector[T], Shape[T], bool) {
-	if sector, ok := reflex(a); ok {
-		return sector, b, true
-	}
-
-	sector, ok := reflex(b)
-
-	return sector, a, ok
 }
 
 // reflex returns the shape as a sector past half a turn, whose Support, that of its hull, would
