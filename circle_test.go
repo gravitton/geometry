@@ -1590,6 +1590,21 @@ func TestCircle_CollideRectangle(t *testing.T) {
 		geomtest.AssertNumber(t, contact.Depth, 1.5)
 		assertContactPoints(t, contact, Pt(0.0, 1.0))
 	})
+	t.Run("a center at the end of a rectangle of no height leaves across it", func(t *testing.T) {
+		contact, ok := Circ(Pt(0.0, 0.0), 1.0).CollideRectangle(Rect(Pt(2.0, 0.0), Sz(4.0, 0.0), 0))
+
+		assert.True(t, ok)
+		geomtest.AssertVector(t, contact.Normal, Vec(0.0, -1.0))
+		geomtest.AssertNumber(t, contact.Depth, 1)
+		assertContactPoints(t, contact, Pt(0.0, 0.0))
+	})
+	t.Run("a circle and a rectangle that are single points meet with no normal", func(t *testing.T) {
+		contact, ok := Circ(Pt(1.0, 1.0), 0.0).CollideRectangle(Rect(Pt(1.0, 1.0), Sz(0.0, 0.0), 0))
+
+		assert.True(t, ok)
+		assert.True(t, contact.Normal.IsZero())
+		assertContactPoints(t, contact, Pt(1.0, 1.0))
+	})
 	testCollide(t, Circle[float64].CollideRectangle, circleFixtures, rectFixtures)
 	testCollideExact(t, circleFixtures, rectFixtures)
 }
@@ -1641,6 +1656,14 @@ func TestCircle_CollideBox(t *testing.T) {
 		geomtest.AssertVector(t, contact.Normal, Vec(0.0, -1.0))
 		geomtest.AssertNumber(t, contact.Depth, 1)
 		assertContactPoints(t, contact, Pt(0.0, 0.0))
+	})
+	t.Run("a center on a box of no width leaves across it along X", func(t *testing.T) {
+		contact, ok := Circ(Pt(0.0, 1.0), 1.0).CollideBox(BoxFromMinMax(Pt(0.0, 0.0), Pt(0.0, 4.0)))
+
+		assert.True(t, ok)
+		geomtest.AssertVector(t, contact.Normal, Vec(1.0, 0.0))
+		geomtest.AssertNumber(t, contact.Depth, 1)
+		assertContactPoints(t, contact, Pt(0.0, 1.0))
 	})
 	t.Run("int rounds the point alone", func(t *testing.T) {
 		contact, ok := Circ(Pt(5, 6), 6).CollideBox(BoxFromMinMax(Pt(0, 0), Pt(2, 2)))

@@ -486,11 +486,12 @@ func (c Circle[T]) CollideRegularPolygon(polygon RegularPolygon[T]) (Contact[T],
 // intersect: from a center outside along the line from the nearest point of the outline, and from
 // a center inside out through the nearest side, of sides as near the one along X.
 func (c Circle[T]) CollideBox(box Box[T]) (Contact[T], bool) {
-	if !c.IntersectsBox(box) {
+	distanceSquared := box.DistanceSquaredTo(c.Center)
+	if !c.containsSquared(distanceSquared, box.magnitude()) {
 		return Contact[T]{}, false
 	}
 
-	return c.collideOutline(box.corners(), box.Contains(c.Center)), true
+	return c.collideBox(box, distanceSquared), true
 }
 
 // Tangents returns the points where the lines through the point touch the circle: two for a point
@@ -636,6 +637,47 @@ func (c Circle[T]) collideOutline(corners [4]Point[T], inside bool) Contact[T] {
 	}
 
 	return contactAt[T](center.Subtract(reach.nearest).Normalize(), float64(c.Radius)-reach.distance, reach.nearest)
+}
+
+// collideBox returns how the circle meets the box it intersects, its center at the squared distance
+// from the box, as collideOutline meets the corners: the nearest point of a box is the center
+// clamped into it, and from a center inside, where the distance is zero, the side the clamped
+// center is nearest, of sides as near the first of right, left, bottom and top. A box of no width
+// has no bottom or top side, and one of no height no left or right side.
+func (c Circle[T]) collideBox(box Box[T], distanceSquared float64) Contact[T] {
+	if box.Min == box.Max {
+		return c.collideAxis(Segment[T]{box.Min, box.Min}, 0)
+	}
+
+	center, a, b := c.Center.Float(), box.Min.Float(), box.Max.Float()
+	nearest := Point[float64]{Clamp(center.X, a.X, b.X), Clamp(center.Y, a.Y, b.Y)}
+	if distanceSquared != 0 {
+		return contactAt[T](center.Subtract(nearest).Normalize(), float64(c.Radius)-math.Sqrt(distanceSquared), nearest)
+	}
+
+	sides := [4]edgeReach{
+		{b.X - nearest.X, Point[float64]{b.X, nearest.Y}, Vector[float64]{1, 0}},
+		{nearest.X - a.X, Point[float64]{a.X, nearest.Y}, Vector[float64]{-1, 0}},
+		{nearest.Y - a.Y, Point[float64]{nearest.X, a.Y}, Vector[float64]{0, -1}},
+		{b.Y - nearest.Y, Point[float64]{nearest.X, b.Y}, Vector[float64]{0, 1}},
+	}
+
+	from, to := 0, len(sides)
+	if a.Y == b.Y {
+		from = 2
+	}
+	if a.X == b.X {
+		to = 2
+	}
+
+	side := sides[from]
+	for _, other := range sides[from+1 : to] {
+		if other.distance < side.distance {
+			side = other
+		}
+	}
+
+	return contactAt[T](side.outward, float64(c.Radius)+side.distance, side.nearest)
 }
 
 // intersectsShape reports whether the circle and a shape share a point, by the distance of the

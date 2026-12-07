@@ -682,9 +682,8 @@ func (r Rectangle[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 // facing the rectangle.
 func (r Rectangle[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideRectangle(r)
-	first, second := variantOf[T](circle), variantOf[T](r)
 
-	return contact.reverse(&first, &second), ok
+	return contact.reverseCircle(circle), ok
 }
 
 // CollideCapsule returns how the rectangle meets the capsule, as Collide does, and false where they

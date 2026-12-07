@@ -521,9 +521,8 @@ func (b Box[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 // intersect: Circle.CollideBox the other way round, the points those of the circle facing the box.
 func (b Box[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideBox(b)
-	first, second := variantOf[T](circle), variantOf[T](b)
 
-	return contact.reverse(&first, &second), ok
+	return contact.reverseCircle(circle), ok
 }
 
 // CollideCapsule returns how the box meets the capsule, as Collide does, and false where they do

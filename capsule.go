@@ -430,9 +430,8 @@ func (c Capsule[T]) IntersectionLine(line Line[T]) Pair[Point[T]] {
 // the capsule.
 func (c Capsule[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
 	contact, ok := circle.CollideCapsule(c)
-	first, second := variantOf[T](circle), variantOf[T](c)
 
-	return contact.reverse(&first, &second), ok
+	return contact.reverseCircle(circle), ok
 }
 
 // CollideCapsule returns how the capsule meets the given one, as Collide does, and false where they

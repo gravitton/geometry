@@ -53,15 +53,24 @@ func (c Contact[T]) String() string {
 
 // reverse returns the contact of the shapes given the other way round, the first now the second:
 // the normal turned around, the depth kept and the points of the first shape where they meet across
-// it, rounded once. The zero contact stays zero.
+// it, rounded once.
 func (c Contact[T]) reverse(first, second *variant[T]) Contact[T] {
+	normal := c.Normal.Negate()
+
+	return Contact[T]{normal, c.Depth, minkowskiBetween(second, first).contact(normal)}
+}
+
+// reverseCircle is reverse where the first shape was the circle, whose point facing the other is its
+// center less the radius along the normal, rounded once, with no support of either shape read.
+func (c Contact[T]) reverseCircle(circle Circle[T]) Contact[T] {
 	if c.IsZero() {
 		return c
 	}
 
 	normal := c.Normal.Negate()
+	point := circle.Center.Float().Add(normal.Multiply(float64(circle.Radius))).Cast[T]()
 
-	return Contact[T]{normal, c.Depth, minkowskiBetween(second, first).contact(normal)}
+	return Contact[T]{normal, c.Depth, Pair[Point[T]]{[2]Point[T]{point}, 1}}
 }
 
 // contactAt returns the contact along the normal at the depth, raised to zero where the shapes only
