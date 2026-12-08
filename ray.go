@@ -536,10 +536,12 @@ func (r Ray[T]) HitBox(box Box[T]) (Hit[T], bool) {
 }
 
 // reach returns the segment from Origin to twice the fraction the farthest corner of the extent a,
-// b projects to, or Origin alone where the extent lies behind or there is no direction. It shares
-// every point of the shape the ray does, so pairs read the segment's tests; ending well past the
-// extent, it is never taken for a touch beside a vertex. For integer T the fraction is rounded up,
-// so the end is a lattice point on the ray.
+// b projects to, or to twice the span of the extent along the ray where that is longer, and Origin
+// alone where the extent lies behind or there is no direction. It shares every point of the shape
+// the ray does, so pairs read the segment's tests; ending well past the extent, it is never taken
+// for a touch beside a vertex. The span keeps it long from an Origin beside the corner, where
+// rounding a short reach's end would turn it, parallel to an edge it leaves at a shallow angle. For
+// integer T the fraction is rounded up, so the end is a lattice point on the ray.
 func (r Ray[T]) reach(a, b Point[T]) Segment[T] {
 	if !r.Vector.hasDirection() {
 		return Segment[T]{r.Origin, r.Origin}
@@ -554,7 +556,15 @@ func (r Ray[T]) reach(a, b Point[T]) Segment[T] {
 		corner.Y = b.Y
 	}
 
-	t := max(2*corner.Float().Subtract(r.Origin.Float()).Dot(direction)/direction.LengthSquared(), 0)
+	along := corner.Float().Subtract(r.Origin.Float()).Dot(direction)
+	if !(along > 0) {
+		return Segment[T]{r.Origin, r.Origin}
+	}
+
+	extent := b.Float().Subtract(a.Float())
+	span := float64(math.Abs(direction.X)*extent.X) + float64(math.Abs(direction.Y)*extent.Y)
+
+	t := 2 * max(along, span) / direction.LengthSquared()
 	if IsInteger[T]() {
 		t = math.Ceil(t)
 	}

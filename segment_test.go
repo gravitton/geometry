@@ -1348,6 +1348,27 @@ func TestSegment_IntersectionRay(t *testing.T) {
 		assert.True(t, ok)
 		geomtest.AssertPoint(t, point, Pt(2, 2))
 	})
+	t.Run("far from the origin a float32 ray leaving the segment by its corner at a shallow angle meets it at its origin", func(t *testing.T) {
+		for _, offset := range farOffsets {
+			segment := Seg(Pt[float32](37, 3), Pt[float32](202, 300)).Translate(offset)
+			for _, fraction := range []float64{0.0013, 0.0019, 0.9981, 0.9987} {
+				for _, angle := range []float64{1e-3, -1e-3, 1e-2, -1e-2} {
+					for _, base := range []float64{segment.Angle(), segment.Angle() + Pi} {
+						ray := Ry(segment.PointAt(fraction), Vec(float32(math.Cos(base+angle)), float32(math.Sin(base+angle))))
+						if !segment.Contains(ray.Origin) {
+							continue
+						}
+
+						point, ok := segment.IntersectionRay(ray)
+						message := fmt.Sprintf("%s → %s: ", segment, ray)
+
+						assert.True(t, ok, message)
+						geomtest.AssertPoint(t, point, ray.Origin, message)
+					}
+				}
+			}
+		}
+	})
 	t.Run("collinear has no single point", func(t *testing.T) {
 		_, ok := diagonal.IntersectionRay(Ry(Pt(9, 9), Vec(-1, -1)))
 

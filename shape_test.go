@@ -1749,6 +1749,36 @@ func TestSweep(t *testing.T) {
 		assert.True(t, ok)
 		assert.LessOrEqual(t, contact.Depth, Delta, fmt.Sprint(hit, contact))
 	})
+	t.Run("a circle grazing a rectangle whole quarter turns from aligned reaches it as the aligned rectangle", func(t *testing.T) {
+		tests := []struct {
+			circle    Circle[float64]
+			motion    Vector[float64]
+			turned    Rectangle[float64]
+			rectangle Rectangle[float64]
+		}{
+			{Circ(Pt(-5.0, 0.5), 0.25), Vec(6.0, 0.0), Rect(Pt(-0.25, 0.0), Sz(0.5, 2.75), Pi/2), Rect(Pt(-0.25, 0.0), Sz(2.75, 0.5), 0)},
+			{Circ(Pt(-1.0, -12.0), 1.0), Vec(0.0, 24.0), Rect(Pt(-3.0, -1.0), Sz(1.0, 2.0), Pi/2), Rect(Pt(-3.0, -1.0), Sz(2.0, 1.0), 0)},
+			{Circ(Pt(-1.0, -6.0), 1.0), Vec(0.0, -6.0), Rect(Pt(-3.0, -3.0), Sz(4.0, 2.0), 3*Pi/2), Rect(Pt(-3.0, -3.0), Sz(2.0, 4.0), 0)},
+			{Circ(Pt(1.0, 3.0), 1.0), Vec(0.0, 14.0), Rect(Pt(6.0, -4.0), Sz(8.0, 4.0), Pi), Rect(Pt(6.0, -4.0), Sz(8.0, 4.0), 0)},
+			{Circ(Pt(12.0, -2.0), 0.5), Vec(-24.0, 0.0), Rect(Pt(-2.5, -3.5), Sz(2.5, 2.0), 2*Pi), Rect(Pt(-2.5, -3.5), Sz(2.5, 2.0), 0)},
+		}
+
+		for _, tt := range tests {
+			message := fmt.Sprintf("%v + %s → %v", tt.circle, tt.motion, tt.turned)
+
+			hit, ok := Sweep[float64](tt.circle, tt.motion, tt.turned)
+			expected, found := Sweep[float64](tt.circle, tt.motion, tt.rectangle)
+
+			assert.Equal(t, ok, found, message)
+			geomtest.AssertHit(t, hit, expected, message)
+
+			hit, ok = Sweep[float64](tt.turned, tt.motion.Negate(), tt.circle)
+			expected, found = Sweep[float64](tt.rectangle, tt.motion.Negate(), tt.circle)
+
+			assert.Equal(t, ok, found, message)
+			geomtest.AssertHit(t, hit, expected, message)
+		}
+	})
 	t.Run("int rounds the point", func(t *testing.T) {
 		hit, ok := Sweep[int](BoxFromMinMax(Pt(0, 0), Pt(1, 1)), Vec(10, 0), BoxFromMinMax(Pt(5, -1), Pt(6, 3)))
 

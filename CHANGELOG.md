@@ -27,6 +27,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 - `Sweep` meets a circle against a circle, a capsule, a segment, a rectangle or a box, in either order, and a box against a box in closed form, the fraction at the touch where it stopped within the tolerance short of it, four to twenty-five times faster
 - `Circle.CollideBox` measures the box once, the center clamped into it, about five times faster, and `Box`, `Capsule`, `Rectangle` and `Segment` `CollideCircle` take the point of the circle from its center and radius, about eight times faster for the box
 
+### Fixed
+- A float `Ray` leaving a segment or an outline at a shallow angle from beside a corner of its bounds meets it, in `IntersectionSegment`, `HitSegment` and the other ray pairs, where its cast rounded parallel to the edge and missed the origin on it
+
 ## [v1.24.0](https://github.com/gravitton/geometry/compare/v1.23.0...v1.24.0) (2026-12-02)
 
 ### Added
