@@ -566,6 +566,14 @@ func (c Capsule[T]) touchesSquared(distanceSquared, magnitude float64) bool {
 	return equalSquared(distanceSquared, float64(c.Radius), max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude)))
 }
 
+// hitGrown returns where the path of the point moving by the motion first reaches the capsule
+// grown by the radius, the capsule of the summed radius.
+func (c Capsule[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+	start := point.Float()
+
+	return Segment[float64]{start, start.Add(motion)}.HitCapsule(Capsule[float64]{c.Segment.Float(), float64(c.Radius) + radius})
+}
+
 // Equal reports whether the capsules have equal segment and radius. The ends are compared in place,
 // so a capsule and the one of the reversed segment are not equal.
 func (c Capsule[T]) Equal(capsule Capsule[T]) bool {

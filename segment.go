@@ -1225,6 +1225,19 @@ func (s Segment[T]) alongVertices(segment Segment[T]) (Point[T], Point[T], bool)
 	}
 }
 
+// passes reports whether the given segment lies wholly on one side of the line through this one,
+// both ends farther from it than twice the tolerance of the four ends, so the segments neither
+// cross, touch nor run along each other; twice, so rounding the cross products cannot pass a
+// segment a tolerant test would meet. A segment of no length passes nothing.
+func (s Segment[T]) passes(segment Segment[T]) bool {
+	start, direction := s.Start.Float(), s.Float().Vector()
+	margin := 2 * EpsilonAt[T](max(s.magnitude(), segment.magnitude())) * direction.Length()
+	a := direction.Cross(segment.Start.Float().Subtract(start))
+	b := direction.Cross(segment.End.Float().Subtract(start))
+
+	return a > margin && b > margin || a < -margin && b < -margin
+}
+
 // touch returns the endpoint of either segment that lies on the other, and false where there is
 // none, the only way segments that do not properly cross share a point. The given segment's
 // endpoints come first, so a segment ending at a vertex meets both edges at the vertex itself.
@@ -1511,6 +1524,14 @@ func (s Segment[T]) crossesRay(point Point[T]) bool {
 	}
 
 	return cross < 0
+}
+
+// hitGrown returns where the path of the point moving by the motion first reaches the segment grown
+// by the radius, the capsule of that radius about it.
+func (s Segment[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+	start := point.Float()
+
+	return Segment[float64]{start, start.Add(motion)}.HitCapsule(Capsule[float64]{s.Float(), radius})
 }
 
 // Equal reports whether the segments have equal Start and End.

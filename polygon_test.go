@@ -1703,6 +1703,7 @@ func TestPolygon_CollideCircle(t *testing.T) {
 		assertContactPoints(t, contact, Pt(0.5, 0.0))
 	})
 	testCollide(t, Polygon[float64].CollideCircle, polygonFixtures(), circleFixtures)
+	testCollideExact(t, polygonFixtures(), circleFixtures)
 }
 
 func TestPolygon_CollideEllipse(t *testing.T) {

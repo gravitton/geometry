@@ -57,6 +57,10 @@ type edgeSpan[T Number] struct {
 // with no normal of its own, so the tip of a spike is reached and a vertex another edge crosses
 // goes to that edge.
 func (e *edgeSpan[T]) add(edge Segment[T]) {
+	if e.segment.passes(edge) {
+		return
+	}
+
 	crossing, ok, parallel := e.segment.intersectionSegment(edge)
 	if parallel && e.along {
 		if near, far, ok := e.segment.alongVertices(edge); ok {

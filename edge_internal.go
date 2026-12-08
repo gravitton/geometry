@@ -179,6 +179,10 @@ func (r *edgeReach) step(edge Segment[float64], point Point[float64]) {
 
 	nearest := edge.Nearest(point)
 	distance := point.DistanceTo(nearest)
+	if distance > r.distance {
+		return
+	}
+
 	outward := edge.Vector().Normal().Negate().Normalize()
 	if distance < r.distance || distance == r.distance && math.Abs(outward.X) > math.Abs(r.outward.X) {
 		*r = edgeReach{distance, nearest, outward}

@@ -3294,6 +3294,12 @@ func TestSegment_HitPolygon(t *testing.T) {
 			geomtest.AssertHit(t, hit, Hit[float64]{Pt(-2.0, 1.0), Vec(-1.0, 0.0), 0.3}, polygon.String()+": ")
 		}
 	})
+	t.Run("a side along the segment a hair off its line leaves the hit to the side it meets", func(t *testing.T) {
+		hit, ok := Seg(Pt(-5.0, 0.0), Pt(5.0, 0.0)).HitPolygon(Pol([]Point[float64]{Pt(-1.0, 1e-12), Pt(1.0, 1e-12), Pt(1.0, 2.0), Pt(-1.0, 2.0)}))
+
+		assert.True(t, ok)
+		geomtest.AssertHit(t, hit, Hit[float64]{Pt(-1.0, 0.0), Vec(-1.0, 0.0), 0.4})
+	})
 	t.Run("from outside is the first crossing, with the normal of its edge", func(t *testing.T) {
 		hit, ok := Seg(Pt(-1, 1), Pt(5, 1)).HitPolygon(square)
 		assertHit(t, hit, ok, Hit[int]{Point: Pt(0, 1), Normal: Vec(-1.0, 0.0), Fraction: 1.0 / 6})

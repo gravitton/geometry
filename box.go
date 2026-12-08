@@ -679,6 +679,14 @@ func (b Box[T]) sweptByBox(moving Box[T], motion Vector[float64]) (Hit[T], bool)
 	return Hit[T]{point.Cast[T](), normal, fraction}, true
 }
 
+// hitGrown returns where the path of the point moving by the motion first reaches the box grown by
+// the radius, as hitRounded reaches it.
+func (b Box[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+	start := point.Float()
+
+	return b.hitRounded(Segment[float64]{start, start.Add(motion)}, radius)
+}
+
 // hitRounded returns where the path first reaches the box grown by the radius, its corners rounded:
 // where it enters the box grown on both axes beside a side, there, and where it enters by a corner,
 // where it reaches the circle at that corner. Leaving that corner for a side, it crosses the edge

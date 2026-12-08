@@ -875,14 +875,14 @@ func (r Rectangle[T]) parallel(rectangle Rectangle[T]) bool {
 	return min(turn, math.Abs(Pi/2-turn), Pi-turn)*reach <= max(EpsilonAt[T](magnitude), EpsilonAt[float64](magnitude))
 }
 
-// hitRounded returns where the path of the point moving by the motion first reaches the rectangle
+// hitGrown returns where the path of the point moving by the motion first reaches the rectangle
 // grown by the radius, its corners rounded, as Box.hitRounded reaches its box in the frame of the
 // rectangle, turned back. A rectangle whole quarter turns from aligned is reached as the aligned
 // rectangle it covers, since turning a path along a side into its frame leaves a residue across it
 // whose sign decides the slab.
-func (r Rectangle[T]) hitRounded(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+func (r Rectangle[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
 	if !r.IsAligned() && r.parallel(Rectangle[T]{}) {
-		return Rectangle[T]{}.localRectangle(r).hitRounded(point, motion, radius)
+		return Rectangle[T]{}.localRectangle(r).hitGrown(point, motion, radius)
 	}
 
 	a, b := r.localMinMax()

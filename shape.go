@@ -164,11 +164,11 @@ func Intersects[T Number, A, B Shape[T]](a A, b B) bool {
 // otherwise. Swapping the shapes gives the opposite normal and the same depth, except for a shape
 // in the very middle of another.
 //
-// A Circle meets a Circle, a Capsule, a Segment, a Rectangle or a Box, and a Box meets a Box, in
-// either order, exactly to the rounding of the arithmetic. The normal and depth of other pairs are
-// measured on the supports to within the tolerance. A shape deep within another has many ways out
-// of nearly one length, and one is returned: of equally short ways the one nearest the X axis, and
-// in the very middle of a shape either of two opposite ones.
+// A Circle meets a Circle, a Capsule, a Segment, a Rectangle, a Box or a Polygon convex by
+// IsConvex, and a Box meets a Box, in either order, exactly to the rounding of the arithmetic. The
+// normal and depth of other pairs are measured on the supports to within the tolerance. A shape
+// deep within another has many ways out of nearly one length, and one is returned: of equally short
+// ways the one nearest the X axis, and in the very middle of a shape either of two opposite ones.
 //
 // A non-convex Polygon meets edge by edge, so a shape in a notch is parted from the sides of the
 // notch: the contact is the deepest with the edges the other crosses, which may leave the two
@@ -211,6 +211,10 @@ func Collide[T Number, A, B Shape[T]](a A, b B) (Contact[T], bool) {
 // flat, the point is one point of the contact. A non-convex Polygon is swept edge by edge, a Sector
 // past half a turn as its two halves, and an empty polygon reaches and is reached by nothing.
 func Sweep[T Number, A, B Shape[T]](a A, motion Vector[T], b B) (Hit[T], bool) {
+	if hit, ok, decided := sweepKinds[T](a, motion.Float(), b); decided {
+		return hit, ok
+	}
+
 	first, second := variantOf[T](a), variantOf[T](b)
 
 	return first.sweep(motion.Float(), &second)

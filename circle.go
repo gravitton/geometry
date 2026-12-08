@@ -492,9 +492,15 @@ func (c Circle[T]) CollideSegment(segment Segment[T]) (Contact[T], bool) {
 }
 
 // CollidePolygon returns how the circle meets the polygon, as Collide does, and false where they do
-// not intersect.
+// not intersect. A polygon convex by IsConvex meets as CollideRectangle meets a rectangle: from a
+// center outside along the line from the nearest point of the outline, and from a center inside
+// out through the nearest edge, of edges as near the one whose normal is nearest the X axis.
 func (c Circle[T]) CollidePolygon(polygon Polygon[T]) (Contact[T], bool) {
-	return collide[T](c, polygon, c.IntersectsPolygon(polygon))
+	if !polygon.IsConvex() {
+		return collide[T](c, polygon, c.IntersectsPolygon(polygon))
+	}
+
+	return c.collideConvex(polygon)
 }
 
 // CollideRectangle returns how the circle meets the rectangle, as Collide does, and false where
@@ -506,7 +512,9 @@ func (c Circle[T]) CollideRectangle(rectangle Rectangle[T]) (Contact[T], bool) {
 		return Contact[T]{}, false
 	}
 
-	return c.collideOutline(rectangle.corners(), rectangle.Contains(c.Center)), true
+	corners := rectangle.corners()
+
+	return c.collideOutline(corners[:], false, rectangle.Contains(c.Center)), true
 }
 
 // CollideRegularPolygon returns how the circle meets the regular polygon, as Collide does, and
@@ -649,19 +657,45 @@ func (c Circle[T]) collideAxis(axis Segment[T], radius float64) Contact[T] {
 	return contactAt[T](normal, float64(c.Radius)+radius-distance, nearest.Add(normal.Multiply(radius)))
 }
 
-// collideOutline returns how the circle meets the convex outline of the corners, counterclockwise,
-// that it intersects: from a center outside, along the line from the nearest point of the outline,
-// and from a center inside, out through the nearest edge, of edges equally near the one whose
-// normal is nearest the X axis. An outline of one point meets as collideAxis meets the point.
-func (c Circle[T]) collideOutline(corners [4]Point[T], inside bool) Contact[T] {
-	if corners[0] == corners[2] {
-		return c.collideAxis(Segment[T]{corners[0], corners[0]}, 0)
+// collideConvex is CollidePolygon for a polygon convex by IsConvex, whose outline the circle meets
+// as collideOutline meets it. It walks the polygon once for what IntersectsPolygon and Contains
+// would each walk it for.
+func (c Circle[T]) collideConvex(polygon Polygon[T]) (Contact[T], bool) {
+	a1, b1 := c.minMax()
+	a2, b2 := polygon.minMax()
+	if !overlaps(a1, b1, a2, b2) {
+		return Contact[T]{}, false
+	}
+
+	walk := polygon.walk(c.Center)
+	if !walk.reaches(c) {
+		return Contact[T]{}, false
+	}
+
+	inside := c.Center.Between(a2, b2) && walk.result() == 0
+
+	return c.collideOutline(polygon.Points, polygon.Winding() == WindingCounterClockwise, inside), true
+}
+
+// collideOutline returns how the circle meets the convex outline of the vertices, clockwise on
+// screen unless reversed, that it intersects: from a center outside, along the line from the
+// nearest point of the outline, and from a center inside, out through the nearest edge, of edges
+// equally near the one whose normal is nearest the X axis. An outline of one point meets as
+// collideAxis meets the point.
+func (c Circle[T]) collideOutline(vertices []Point[T], reversed bool, inside bool) Contact[T] {
+	if !slices.ContainsFunc(vertices, func(vertex Point[T]) bool {
+		return vertex != vertices[0]
+	}) {
+		return c.collideAxis(Segment[T]{vertices[0], vertices[0]}, 0)
 	}
 
 	center := c.Center.Float()
 
 	reach := edgeReach{distance: math.Inf(1)}
-	for edge := range edgesOf(corners[:]) {
+	for edge := range edgesOf(vertices) {
+		if reversed {
+			edge = edge.Reverse()
+		}
 		reach.step(edge.Float(), center)
 	}
 
@@ -711,6 +745,50 @@ func (c Circle[T]) collideBox(box Box[T], distanceSquared float64) Contact[T] {
 	}
 
 	return contactAt[T](side.outward, float64(c.Radius)+side.distance, side.nearest)
+}
+
+// sweptOnto returns where the circle moving by the motion first touches the shape: the path of the
+// center cast at the shape grown by the radius, so the point touched is the one reached less the
+// radius along the normal. Where the circle is the second shape, the shape moves and the circle is
+// swept the other way, its normal turned round and the point, of the circle now, carried on by the
+// motion made, rounded once.
+func (c Circle[T]) sweptOnto[S grower[T]](shape S, motion Vector[float64], second bool) (Hit[T], bool) {
+	if second {
+		motion = motion.Negate()
+	}
+
+	radius := float64(c.Radius)
+	hit, ok := shape.hitGrown(c.Center, motion, radius)
+	if !ok {
+		return Hit[T]{}, false
+	}
+
+	point := hit.Point.Add(hit.Normal.Multiply(-radius))
+	if second {
+		return Hit[T]{point.Add(motion.Multiply(-hit.Fraction)).Cast[T](), hit.Normal.Negate(), hit.Fraction}, true
+	}
+
+	return Hit[T]{point.Cast[T](), hit.Normal, hit.Fraction}, true
+}
+
+// hitGrown returns where the path of the point moving by the motion first reaches the circle grown
+// by the radius, the circle of the summed radius.
+func (c Circle[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
+	start := point.Float()
+
+	return Segment[float64]{start, start.Add(motion)}.HitCircle(Circle[float64]{c.Center.Float(), float64(c.Radius) + radius})
+}
+
+// sweptOntoClear is sweptOnto for a shape that may intersect the circle before the move, which
+// reaches nothing, and true for its last result, the sweep decided.
+func (c Circle[T]) sweptOntoClear[S grower[T]](shape S, motion Vector[float64], second, intersecting bool) (Hit[T], bool, bool) {
+	if intersecting {
+		return Hit[T]{}, false, true
+	}
+
+	hit, ok := c.sweptOnto(shape, motion, second)
+
+	return hit, ok, true
 }
 
 // intersectsShape reports whether the circle and a shape share a point, by the distance of the

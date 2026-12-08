@@ -568,6 +568,59 @@ func (v *variant[T]) collideAny(other *variant[T], intersecting bool) (Contact[T
 	return Contact[T]{normal, depth, difference.contact(normal)}, true
 }
 
+// grower is a shape a circle is swept onto in closed form: grown by the radius of the circle, a
+// shape the path of its center is cast at.
+type grower[T Number] interface {
+	Shape[T]
+	hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool)
+}
+
+// sweepKinds is Sweep for the pairs it sweeps in closed form, a circle against a circle, capsule,
+// segment, rectangle or box either way round and a box against a box, with no variant built for
+// either shape, and false for its last result where the pair has none.
+func sweepKinds[T Number, A, B Shape[T]](a A, motion Vector[float64], b B) (Hit[T], bool, bool) {
+	if circle, ok := any(a).(Circle[T]); ok {
+		return sweepCircleKinds[T](circle, b, motion, false)
+	}
+
+	if circle, ok := any(b).(Circle[T]); ok {
+		return sweepCircleKinds[T](circle, a, motion, true)
+	}
+
+	moving, ok := any(a).(Box[T])
+	still, isBox := any(b).(Box[T])
+	if !ok || !isBox {
+		return Hit[T]{}, false, false
+	}
+
+	if moving.IntersectsBox(still) {
+		return Hit[T]{}, false, true
+	}
+
+	hit, found := still.sweptByBox(moving, motion)
+
+	return hit, found, true
+}
+
+// sweepCircleKinds is sweepKinds for a circle and a shape, the circle moving unless it is the
+// second, and false for its last result where the shape is not a grower.
+func sweepCircleKinds[T Number, S Shape[T]](circle Circle[T], shape S, motion Vector[float64], second bool) (Hit[T], bool, bool) {
+	switch kind := any(shape).(type) {
+	case Circle[T]:
+		return circle.sweptOntoClear(kind, motion, second, circle.IntersectsCircle(kind))
+	case Capsule[T]:
+		return circle.sweptOntoClear(kind, motion, second, circle.IntersectsCapsule(kind))
+	case Segment[T]:
+		return circle.sweptOntoClear(kind, motion, second, circle.IntersectsSegment(kind))
+	case Rectangle[T]:
+		return circle.sweptOntoClear(kind, motion, second, circle.IntersectsRectangle(kind))
+	case Box[T]:
+		return circle.sweptOntoClear(kind, motion, second, circle.IntersectsBox(kind))
+	default:
+		return Hit[T]{}, false, false
+	}
+}
+
 // sweep returns where the shape held first touches the other one while it moves by the motion, a
 // non-convex Polygon edge by edge and a Sector past half a turn by its halves.
 func (v *variant[T]) sweep(motion Vector[float64], other *variant[T]) (Hit[T], bool) {
@@ -626,71 +679,13 @@ func (v *variant[T]) sweep(motion Vector[float64], other *variant[T]) (Hit[T], b
 	}
 
 	switch {
-	case v.kind == variantCircle && other.growsByCircle():
-		return other.sweptByCircle(v.circle, motion, false)
-	case other.kind == variantCircle && v.growsByCircle():
-		return v.sweptByCircle(other.circle, motion, true)
-	case v.kind == variantBox && other.kind == variantBox:
-		return other.box.sweptByBox(v.box, motion)
+	case v.kind == variantCircle && other.kind == variantSegment:
+		return v.circle.sweptOnto(other.segment, motion, false)
+	case other.kind == variantCircle && v.kind == variantSegment:
+		return other.circle.sweptOnto(v.segment, motion, true)
 	}
 
 	return minkowskiBetween(v, other).sweep(motion)
-}
-
-// growsByCircle reports whether the shape held, grown by the radius of a circle, is a shape a path
-// is cast at in closed form: a circle, capsule, segment, rectangle or box.
-func (v *variant[T]) growsByCircle() bool {
-	switch v.kind {
-	case variantCircle, variantCapsule, variantSegment, variantRectangle, variantBox:
-		return true
-	}
-
-	return false
-}
-
-// sweptByCircle returns where the circle moving by the motion first touches the shape held, one
-// growsByCircle names: the path of the center cast at the shape grown by the radius, so the point
-// touched is the one reached less the radius along the normal. Where the circle is the second
-// shape, the shape held moves and the circle is swept the other way, its normal turned round and
-// the point, of the circle now, carried on by the motion made, rounded once.
-func (v *variant[T]) sweptByCircle(circle Circle[T], motion Vector[float64], second bool) (Hit[T], bool) {
-	if second {
-		motion = motion.Negate()
-	}
-
-	radius := float64(circle.Radius)
-	hit, ok := v.hitGrown(circle.Center, motion, radius)
-	if !ok {
-		return Hit[T]{}, false
-	}
-
-	point := hit.Point.Add(hit.Normal.Multiply(-radius))
-	if second {
-		return Hit[T]{point.Add(motion.Multiply(-hit.Fraction)).Cast[T](), hit.Normal.Negate(), hit.Fraction}, true
-	}
-
-	return Hit[T]{point.Cast[T](), hit.Normal, hit.Fraction}, true
-}
-
-// hitGrown returns where the path of the point moving by the motion first reaches the shape held
-// grown by the radius: a circle and a capsule of the summed radius, a segment as the capsule about
-// it, and a rectangle or a box with its corners rounded.
-func (v *variant[T]) hitGrown(point Point[T], motion Vector[float64], radius float64) (Hit[float64], bool) {
-	start := point.Float()
-	path := Segment[float64]{start, start.Add(motion)}
-
-	switch v.kind {
-	case variantCircle:
-		return path.HitCircle(Circle[float64]{v.circle.Center.Float(), float64(v.circle.Radius) + radius})
-	case variantCapsule:
-		return path.HitCapsule(Capsule[float64]{v.capsule.Segment.Float(), float64(v.capsule.Radius) + radius})
-	case variantSegment:
-		return path.HitCapsule(Capsule[float64]{v.segment.Float(), radius})
-	case variantRectangle:
-		return v.rectangle.hitRounded(point, motion, radius)
-	}
-
-	return v.box.hitRounded(path, radius)
 }
 
 // isEmpty reports whether the shape held is a polygon or regular polygon of no vertices, which is

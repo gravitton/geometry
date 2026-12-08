@@ -1059,9 +1059,15 @@ func (p Polygon[T]) IntersectionPolyline(polyline Polyline[T]) []Point[T] {
 }
 
 // CollideCircle returns how the polygon meets the circle, as Collide does, and false where they do
-// not intersect.
+// not intersect: a polygon convex by IsConvex as Circle.CollidePolygon meets it, turned round.
 func (p Polygon[T]) CollideCircle(circle Circle[T]) (Contact[T], bool) {
-	return collide[T](p, circle, p.IntersectsCircle(circle))
+	if !p.IsConvex() {
+		return collide[T](p, circle, p.IntersectsCircle(circle))
+	}
+
+	contact, ok := circle.collideConvex(p)
+
+	return contact.reverseCircle(circle), ok
 }
 
 // CollideEllipse returns how the polygon meets the ellipse, as Collide does, and false where they

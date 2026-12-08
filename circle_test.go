@@ -1639,7 +1639,16 @@ func TestCircle_CollidePolygon(t *testing.T) {
 		geomtest.AssertNumber(t, contact.Depth, 0.5)
 		assertContactPoints(t, contact, Pt(0.5, 0.0))
 	})
+	t.Run("a center inside a counterclockwise polygon leaves through the nearest side", func(t *testing.T) {
+		contact, ok := Circ(Pt(1.0, 0.0), 1.0).CollidePolygon(Pol([]Point[float64]{Pt(0.5, 3.0), Pt(4.0, 3.0), Pt(4.0, -3.0), Pt(0.5, -3.0)}))
+
+		assert.True(t, ok)
+		geomtest.AssertVector(t, contact.Normal, Vec(-1.0, 0.0))
+		geomtest.AssertNumber(t, contact.Depth, 1.5)
+		assertContactPoints(t, contact, Pt(0.5, 0.0))
+	})
 	testCollide(t, Circle[float64].CollidePolygon, circleFixtures, polygonFixtures())
+	testCollideExact(t, circleFixtures, polygonFixtures())
 }
 
 func TestCircle_CollideRectangle(t *testing.T) {
