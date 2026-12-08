@@ -471,7 +471,7 @@ func (p Polygon[T]) AppendTriangulate(dst []int) []int {
 		a, b, c := left[(i+m-1)%m], left[i], left[(i+1)%m]
 
 		turn := float64(sense * p.turn(p.Points[a], p.Points[b], p.Points[c]))
-		if !(turn == 0 || turn > 0 && p.cuts(left, a, b, c, sense)) {
+		if turn < 0 || math.IsNaN(turn) || turn > 0 && !p.cuts(left, a, b, c, sense) {
 			i, misses = (i+1)%m, misses+1
 
 			continue
@@ -1405,7 +1405,8 @@ func (p Polygon[T]) collideSupport(shape *variant[T], second bool) (Contact[T], 
 			inward = inward.Negate()
 		}
 
-		if inward.hasDirection() && !(contact.Normal.Dot(inward) > 0) {
+		facing := contact.Normal.Dot(inward)
+		if inward.hasDirection() && (facing <= 0 || math.IsNaN(facing)) {
 			inward = inward.Normalize()
 
 			depth := max(shape.Support(inward).Subtract(edge.Start.Float()).Dot(inward), 0)
@@ -1427,8 +1428,8 @@ func (p Polygon[T]) collideSupport(shape *variant[T], second bool) (Contact[T], 
 	}
 
 	contact, edge := deepest, deepestEdge
-	if !(deepest.Depth >= 0) {
-		if !(shallowest.Depth < math.Inf(1)) {
+	if deepest.Depth < 0 || math.IsNaN(deepest.Depth) {
+		if math.IsInf(shallowest.Depth, 1) || math.IsNaN(shallowest.Depth) {
 			return Contact[T]{}, false
 		}
 

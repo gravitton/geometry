@@ -1,5 +1,7 @@
 package geom
 
+import "math"
+
 const (
 	// containHalvings bounds the arcs containsSupport halves. Shapes meeting at a few points need a
 	// few dozen; only a shape close to the other all the way round needs more, and is taken not to
@@ -95,7 +97,7 @@ func (a supportArc) exceeds(tolerance float64) bool {
 		way := corner.Subtract(support)
 
 		length := way.Length()
-		if !(length > tolerance) {
+		if length <= tolerance || math.IsNaN(length) || math.IsNaN(tolerance) {
 			return false
 		}
 

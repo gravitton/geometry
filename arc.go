@@ -458,7 +458,7 @@ func (a Arc[T]) pieces(tolerance float64) float64 {
 	chord := 2 * acos(1-min(ratio(math.Abs(tolerance), float64(a.Radius)), 1))
 
 	pieces := max(math.Ceil(math.Abs(a.turn())/chord), 1)
-	if !(pieces <= 1<<flattenDepth) {
+	if pieces > 1<<flattenDepth || math.IsNaN(pieces) {
 		pieces = 1 << flattenDepth
 	}
 

@@ -187,7 +187,7 @@ func Clamp[T Number](value, min, max T) T {
 // meet: a value within it is returned unchanged, and max gives min. With max not above min it
 // gives min, and an infinite value gives NaN.
 func Wrap[T Number](value, min, max T) T {
-	if !(max > min) {
+	if max <= min || math.IsNaN(float64(max)) || math.IsNaN(float64(min)) {
 		return min
 	}
 	if value > min && value < max {

@@ -141,7 +141,7 @@ func (p Polyline[T]) Every(step float64) iter.Seq[Point[T]] {
 			return
 		}
 
-		if len(p.Points) == 1 || !(step > 0) {
+		if len(p.Points) == 1 || step <= 0 || math.IsNaN(step) {
 			yield(p.Points[0])
 
 			return

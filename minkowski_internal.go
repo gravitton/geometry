@@ -125,7 +125,7 @@ func (m minkowski[T]) depth() (Vector[float64], float64) {
 		point := m.support(edge.normal).point
 
 		depth = point.Dot(edge.normal)
-		if polytope.count == len(polytope.vertices) || !(depth-edge.distance > tolerance) {
+		if gain := depth - edge.distance; polytope.count == len(polytope.vertices) || gain <= tolerance || math.IsNaN(gain) || math.IsNaN(tolerance) {
 			break
 		}
 
@@ -149,7 +149,7 @@ func (m minkowski[T]) sweep(motion Vector[float64]) (Hit[T], bool) {
 		normal := nearest.point.Normalize()
 
 		approach := -motion.Dot(normal)
-		if !(approach > 0) || fraction == 1 {
+		if approach <= 0 || math.IsNaN(approach) || fraction == 1 {
 			break
 		}
 
@@ -222,7 +222,7 @@ func (v minkowskiVertex) nearestToward(vertex minkowskiVertex) (minkowskiVertex,
 	lengthSquared := edge.LengthSquared()
 
 	t := ratio(-v.point.Dot(edge), lengthSquared)
-	if !(t > 0) {
+	if t <= 0 || math.IsNaN(t) {
 		return v, minkowskiSimplex{[3]minkowskiVertex{v}, 1}
 	}
 

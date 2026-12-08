@@ -711,7 +711,7 @@ func (b Box[T]) enter(path Segment[float64]) (float64, Vector[float64], bool) {
 	near, far := max(nearX, nearY, 0), min(farX, farY, 1)
 
 	switch {
-	case !(near <= far):
+	case near > far || math.IsNaN(near) || math.IsNaN(far):
 		return 0, Vector[float64]{}, false
 	case near == 0:
 		return 0, Vector[float64]{}, true
@@ -726,11 +726,12 @@ func (b Box[T]) enter(path Segment[float64]) (float64, Vector[float64], bool) {
 // span from low to high: all of them for no motion from inside the span, and none, an empty
 // interval, for no motion from outside it.
 func slab(origin, motion, low, high float64) (float64, float64) {
-	if motion == 0 && !(low <= origin && origin <= high) {
-		return math.Inf(1), math.Inf(-1)
-	}
 	if motion == 0 {
-		return math.Inf(-1), math.Inf(1)
+		if low <= origin && origin <= high {
+			return math.Inf(-1), math.Inf(1)
+		}
+
+		return math.Inf(1), math.Inf(-1)
 	}
 
 	near, far := (low-origin)/motion, (high-origin)/motion

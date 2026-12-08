@@ -511,7 +511,7 @@ func (s Segment[T]) IntersectionQuadraticBezier(curve QuadraticBezier[T]) Pair[P
 
 	var points Pair[Point[T]]
 	for _, hit := range cast.hits[:cast.count] {
-		if rounded := hit.Point.Cast[T](); points.Count < 2 && !(points.Count > 0 && rounded.Equal(points.Items[points.Count-1])) {
+		if rounded := hit.Point.Cast[T](); points.Count < 2 && (points.Count == 0 || !rounded.Equal(points.Items[points.Count-1])) {
 			points.Items[points.Count] = rounded
 			points.Count++
 		}
@@ -1175,7 +1175,8 @@ func (s Segment[T]) crossing(segment Segment[T]) (Point[float64], bool) {
 		denominator, numerator, other = -denominator, -numerator, -other
 	}
 
-	if !(0 < numerator && numerator < denominator && 0 < other && other < denominator) {
+	if numerator <= 0 || numerator >= denominator || other <= 0 || other >= denominator ||
+		math.IsNaN(numerator) || math.IsNaN(other) || math.IsNaN(denominator) {
 		return Point[float64]{}, false
 	}
 

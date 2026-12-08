@@ -152,7 +152,7 @@ func (b CubicBezier[T]) appendIntersectionSegment(dst []Point[T], segment Segmen
 
 	held := len(dst)
 	for _, hit := range cast.hits[:cast.count] {
-		if rounded := hit.Point.Cast[T](); !(len(dst) > held && rounded.Equal(dst[len(dst)-1])) {
+		if rounded := hit.Point.Cast[T](); len(dst) == held || !rounded.Equal(dst[len(dst)-1]) {
 			dst = append(dst, rounded)
 		}
 	}

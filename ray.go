@@ -557,7 +557,7 @@ func (r Ray[T]) reach(a, b Point[T]) Segment[T] {
 	}
 
 	along := corner.Float().Subtract(r.Origin.Float()).Dot(direction)
-	if !(along > 0) {
+	if along <= 0 || math.IsNaN(along) {
 		return Segment[T]{r.Origin, r.Origin}
 	}
 
