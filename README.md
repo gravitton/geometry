@@ -649,6 +649,126 @@ geomtest.AssertRectangle(t, got, want, "after inset")
 
 Full reference: [pkg.go.dev][link-go-dev-reference].
 
+## Benchmarks
+
+`gravitton/geometry` against [gopxl/pixel](https://github.com/gopxl/pixel),
+[jakecoffman/cp](https://github.com/jakecoffman/cp),
+[setanarut/coll](https://github.com/setanarut/coll) and
+[solarlune/resolv](https://github.com/solarlune/resolv): medians of time, memory and allocations a
+call, the best of each column in bold. The other benchmarks and the libraries left out are in
+[docs/benchmarks](docs/benchmarks).
+
+<!-- benchmarks -->
+
+### Collide
+
+Whether two shapes overlap and by how much, the depth checked to a millionth. The benchmark and the
+test that the libraries agree are in [collide_test.go](docs/benchmarks/collide_test.go).
+
+`jakecoffman/cp` and `solarlune/resolv` are given the box as a polygon of its four corners, and
+`jakecoffman/cp` gives a signed distance, so the test compares its size. `gopxl/pixel` gives the
+vector that parts a circle from a rectangle, so the test compares its length.
+
+`setanarut/coll` and `gopxl/pixel` compare raw floats and give a normal and a depth alone,
+`setanarut/coll` for boxes held as a center and half sizes, so a test is a few instructions.
+`gravitton/geometry` takes a tolerance from the magnitude of what it compares, so shapes that touch
+meet, and places the points of contact, rounded once into the coordinate type. `jakecoffman/cp`
+computes the vertices and normals of a polygon once, when its shape is updated, and reads them in
+every query, where a `gravitton/geometry` polygon is its vertices alone and finds its edges again in
+each call; between two polygons both search the supports of the shapes, `gravitton/geometry` walking
+every vertex for each. `jakecoffman/cp` meets a box as any polygon, and it and `solarlune/resolv`
+allocate in every call.
+
+#### Box and box
+
+Two axis-aligned boxes overlapping by less across than along.
+
+| Library            |     Time | vs fastest |  Memory | Allocations |
+|--------------------|---------:|-----------:|--------:|------------:|
+| gravitton/geometry |    12 ns |       4.8× |   **0** |       **0** |
+| jakecoffman/cp     |   231 ns |        92× |   272 B |           2 |
+| setanarut/coll     | **3 ns** |          – |   **0** |       **0** |
+| solarlune/resolv   |   1.2 µs |       468× | 2.9 KiB |          41 |
+
+#### Box and circle
+
+An axis-aligned box and a circle of radius 1 over its corner.
+
+| Library            |     Time | vs fastest |  Memory | Allocations |
+|--------------------|---------:|-----------:|--------:|------------:|
+| gravitton/geometry |    41 ns |        14× |   **0** |       **0** |
+| gopxl/pixel        |    24 ns |       8.0× |   **0** |       **0** |
+| jakecoffman/cp     |   176 ns |        60× |   272 B |           2 |
+| setanarut/coll     | **3 ns** |          – |   **0** |       **0** |
+| solarlune/resolv   |   598 ns |       202× | 1.3 KiB |          24 |
+
+#### Polygon and circle
+
+A regular octagon of radius 2 and a circle of radius 1 overlapping its edge.
+
+| Library            |       Time | vs fastest |  Memory | Allocations |
+|--------------------|-----------:|-----------:|--------:|------------:|
+| gravitton/geometry |     318 ns |       +48% |   **0** |       **0** |
+| jakecoffman/cp     | **215 ns** |          – |   272 B |           2 |
+| solarlune/resolv   |     1.3 µs |       6.0× | 3.8 KiB |          43 |
+
+#### Polygon and polygon
+
+Two regular octagons of radius 2, the second turned by a sixteenth of a turn.
+
+| Library            |       Time | vs fastest | Memory | Allocations |
+|--------------------|-----------:|-----------:|-------:|------------:|
+| gravitton/geometry |     922 ns |       2.3× |  **0** |       **0** |
+| jakecoffman/cp     | **401 ns** |          – |  784 B |           4 |
+| solarlune/resolv   |     3.9 µs |       9.8× | 13 KiB |         125 |
+
+### Hit
+
+Where a segment first meets a shape, the fraction along it checked to a trillionth. The benchmark
+and the test that the libraries agree are in [hit_test.go](docs/benchmarks/hit_test.go).
+
+`gopxl/pixel` and `setanarut/coll` give the points where the segment crosses the boundary, so the
+test takes the fraction of the one nearest the start; `jakecoffman/cp` is given the box as a polygon
+of its four corners.
+
+`jakecoffman/cp` clips the segment by the lines of the edges it computed when its shape was updated.
+`gravitton/geometry` finds the edges again, passes over those the segment cannot reach, and tests
+the rest for a crossing on exact signs and a touch within the tolerance, placing the point on the
+boundary. `setanarut/coll` solves the circle with no tolerance, and it and `gopxl/pixel` return
+their points in a slice they allocate.
+
+#### Box
+
+A segment crossing an axis-aligned square of side 4.
+
+| Library            |      Time | vs fastest | Memory | Allocations |
+|--------------------|----------:|-----------:|-------:|------------:|
+| gravitton/geometry |    129 ns |       +69% |  **0** |       **0** |
+| gopxl/pixel        |    169 ns |       2.2× |   36 B |           1 |
+| jakecoffman/cp     | **77 ns** |          – |  144 B |           3 |
+
+#### Circle
+
+A segment crossing a circle of radius 2.
+
+| Library            |      Time | vs fastest | Memory | Allocations |
+|--------------------|----------:|-----------:|-------:|------------:|
+| gravitton/geometry |     62 ns |       4.3× |  **0** |       **0** |
+| gopxl/pixel        |     54 ns |       3.8× |   32 B |           1 |
+| jakecoffman/cp     |     50 ns |       3.5× |  144 B |           3 |
+| setanarut/coll     | **14 ns** |          – |   32 B |           1 |
+
+#### Polygon
+
+A segment crossing a regular octagon of radius 2.
+
+| Library            |       Time | vs fastest | Memory | Allocations |
+|--------------------|-----------:|-----------:|-------:|------------:|
+| gravitton/geometry |     161 ns |       +35% |  **0** |       **0** |
+| jakecoffman/cp     | **119 ns** |          – |  144 B |           3 |
+
+<!-- /benchmarks -->
+
 ## Resources
 
 - [Go libraries for 2D games: geometry, hexagon and grid][link-post-libraries]

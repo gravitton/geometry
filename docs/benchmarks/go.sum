@@ -1,0 +1,12 @@
+github.com/gopxl/pixel/v2 v2.3.0 h1:a6c83hhh1kwQ0Zs0GQ+oURg/gSXOHAxsUYTxNeyOhNo=
+github.com/gopxl/pixel/v2 v2.3.0/go.mod h1:4x2fUMpvunt+VFiBqd/5grkXCYTPoNwryqDWKnarFrs=
+github.com/gravitton/assert v1.9.0 h1:TSE2x8ElQbn2gHUcI6KFJQNdwhmiVM2CwKQKaPHLHEA=
+github.com/gravitton/assert v1.9.0/go.mod h1:yVqrLcw3zNJ/nttsqylX+C5Z12Yow7cC6ZB4k92pHik=
+github.com/jakecoffman/cp/v2 v2.4.0 h1:Mf5SIl1/mV4igtTWnSF4LqJ5LyYNdOiqyF/qKCkDiYU=
+github.com/jakecoffman/cp/v2 v2.4.0/go.mod h1:6lPSBgxx6+//RIlSaMH3XaXtcCwPY1ZCJox1ThK5bZw=
+github.com/setanarut/coll v1.6.0 h1:bcnWsslQWfyssQ2vIwhb1V2+bvxqdz9rjM5+mtP2reM=
+github.com/setanarut/coll v1.6.0/go.mod h1:C6mNKiDaeQb9Oao67FUBgR2xvUOpHEgjTv233l3LxRY=
+github.com/setanarut/v v1.2.2 h1:oeivVtCk9OLkVAMpxwWqJN9XR6+8asQ/DXepQ0Y3rNs=
+github.com/setanarut/v v1.2.2/go.mod h1:/EX95JGm9AilgfEaFCYlOz95IqJGVfCt/7r2i1rNRbw=
+github.com/solarlune/resolv v0.8.1 h1:QkjnTJYB59EJmw+0+f52UbfE149ERU4FTCRICJTYz9k=
+github.com/solarlune/resolv v0.8.1/go.mod h1:iqRbXy78XQ7aDXGZY3abI41Wr80Yv1DqnxzzPvGG6yE=
