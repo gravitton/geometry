@@ -17,6 +17,35 @@ func TestBox_Constructor(t *testing.T) {
 		geomtest.AssertBox(t, Bx(Pt(0, 0), Pt(4, 2)), Box[int]{Pt(0, 0), Pt(4, 2)})
 		geomtest.AssertBox(t, Bx(Pt(1.0, 3.0), Pt(0.0, 0.0)), Box[float64]{Pt(0.0, 0.0), Pt(1.0, 3.0)})
 	})
+	t.Run("from center", func(t *testing.T) {
+		geomtest.AssertBox(t, BoxFromCenter(Pt(3, 4), Sz(4, 2)), Box[int]{Pt(1, 3), Pt(5, 5)})
+		geomtest.AssertBox(t, BoxFromCenter(Pt(1.25, 0.25), Sz(1.5, 2.5)), Box[float64]{Pt(0.5, -1.0), Pt(2.0, 1.5)})
+	})
+	t.Run("from center keeps an odd integer center nearer min", func(t *testing.T) {
+		geomtest.AssertBox(t, BoxFromCenter(Pt(3, 4), Sz(5, 3)), Box[int]{Pt(1, 3), Pt(6, 6)})
+	})
+	t.Run("from center takes a negative size absolute", func(t *testing.T) {
+		geomtest.AssertBox(t, BoxFromCenter(Pt(3, 4), Sz(-4, -2)), Box[int]{Pt(1, 3), Pt(5, 5)})
+	})
+	t.Run("from center agrees with the bounds of the rectangle", func(t *testing.T) {
+		for w := -5; w < 6; w++ {
+			for h := -5; h < 6; h++ {
+				r := RectangleFromCenter(Pt(-3, 7), Sz(w, h))
+
+				geomtest.AssertBox(t, BoxFromCenter(r.Center, Sz(w, h)), r.Bounds(), r.String())
+			}
+		}
+	})
+	t.Run("from center puts the center at the point with the size", func(t *testing.T) {
+		for _, box := range boxFixtures {
+			for _, point := range pointFixtures {
+				centered := BoxFromCenter(point, box.Size())
+
+				geomtest.AssertPoint(t, centered.Center(), point, box.String())
+				geomtest.AssertSize(t, centered.Size(), box.Size(), box.String())
+			}
+		}
+	})
 	t.Run("from min", func(t *testing.T) {
 		geomtest.AssertBox(t, BoxFromMin(Pt(1, 2), Sz(4, 3)), Box[int]{Pt(1, 2), Pt(5, 5)})
 		geomtest.AssertBox(t, BoxFromMin(Pt(0.5, -1.0), Sz(1.5, 2.5)), Box[float64]{Pt(0.5, -1.0), Pt(2.0, 1.5)})
@@ -1498,6 +1527,11 @@ func TestBox_Immutable(t *testing.T) {
 func ExampleBx() {
 	fmt.Println(Bx(Pt(0, 2), Pt(4, 0)))
 	// Output: (0,0)-(4,2)
+}
+
+func ExampleBoxFromCenter() {
+	fmt.Println(BoxFromCenter(Pt(3, 4), Sz(4, 2)))
+	// Output: (1,3)-(5,5)
 }
 
 func ExampleBoxFromMinMax() {

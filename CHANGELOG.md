@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.25.0...main)
 
+### Added
+- `BoxFromCenter` returns the box with its center at a point and a size
+
 ## [v1.25.0](https://github.com/gravitton/geometry/compare/v1.24.0...v1.25.0) (2026-12-08)
 
 ### Added
