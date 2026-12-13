@@ -11,7 +11,9 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/geometry/compare/v1.25.0...main)
+## [Unreleased](https://github.com/gravitton/geometry/compare/v1.26.0...main)
+
+## [v1.26.0](https://github.com/gravitton/geometry/compare/v1.25.0...v1.26.0) (2026-12-13)
 
 ### Added
 - `BoxFromCenter` returns the box with its center at a point and a size
