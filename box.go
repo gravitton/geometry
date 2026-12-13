@@ -22,7 +22,7 @@ func Bx[T Number](a, b Point[T]) Box[T] {
 	return Box[T]{Point[T]{min(a.X, b.X), min(a.Y, b.Y)}, Point[T]{max(a.X, b.X), max(a.Y, b.Y)}}
 }
 
-// BoxFromCenter returns the box with its Center at the point and the size, taken absolute. For
+// BoxFromCenter returns the box of the size, taken absolute, with its Center at the point. For
 // integer T an odd extent keeps the center nearer Min.
 func BoxFromCenter[T Number](center Point[T], size Size[T]) Box[T] {
 	return BoxFromSize(size).MoveTo(center)
