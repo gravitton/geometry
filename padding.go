@@ -76,6 +76,28 @@ func (p Padding[T]) UnscaleXY(factorX, factorY float64) Padding[T] {
 	return Padding[T]{Divide(p.Left, factorX), Divide(p.Right, factorX), Divide(p.Top, factorY), Divide(p.Bottom, factorY)}
 }
 
+// Grow returns the padding with the amount added to every edge.
+func (p Padding[T]) Grow(amount T) Padding[T] {
+	return Padding[T]{p.Left + amount, p.Right + amount, p.Top + amount, p.Bottom + amount}
+}
+
+// GrowXY returns the padding with amountX added to its left and right amounts, and amountY to its
+// top and bottom ones.
+func (p Padding[T]) GrowXY(amountX, amountY T) Padding[T] {
+	return Padding[T]{p.Left + amountX, p.Right + amountX, p.Top + amountY, p.Bottom + amountY}
+}
+
+// Shrink returns the padding with the amount subtracted from every edge.
+func (p Padding[T]) Shrink(amount T) Padding[T] {
+	return Padding[T]{p.Left - amount, p.Right - amount, p.Top - amount, p.Bottom - amount}
+}
+
+// ShrinkXY returns the padding with amountX subtracted from its left and right amounts, and
+// amountY from its top and bottom ones.
+func (p Padding[T]) ShrinkXY(amountX, amountY T) Padding[T] {
+	return Padding[T]{p.Left - amountX, p.Right - amountX, p.Top - amountY, p.Bottom - amountY}
+}
+
 // Lerp returns the padding interpolated toward the given one, edge by edge, extrapolated outside
 // [0, 1].
 func (p Padding[T]) Lerp(padding Padding[T], t float64) Padding[T] {

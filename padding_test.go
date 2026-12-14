@@ -148,6 +148,66 @@ func TestPadding_UnscaleXY(t *testing.T) {
 	})
 }
 
+func TestPadding_Grow(t *testing.T) {
+	t.Run("int", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).Grow(2), Pad(6, 4, 3, 5))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).Grow(0.1), Pad(0.5, 0.3, 0.2, 0.4))
+	})
+	t.Run("signed, so nothing is clamped", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).Grow(-3), Pad(1, -1, -2, 0))
+	})
+	t.Run("agrees with adding a uniform padding", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).Grow(2), Pad(4.5, 2.5, 1.5, 3.5).Add(PadU(2.0)))
+	})
+}
+
+func TestPadding_GrowXY(t *testing.T) {
+	t.Run("int", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).GrowXY(2, -1), Pad(6, 4, 0, 2))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).GrowXY(0.1, 0.2), Pad(0.5, 0.3, 0.3, 0.5))
+	})
+	t.Run("equal amounts agree with grow", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).GrowXY(2, 2), Pad(4.5, 2.5, 1.5, 3.5).Grow(2))
+	})
+	t.Run("agrees with adding a padding of the amounts", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).GrowXY(2, 3), Pad(4.5, 2.5, 1.5, 3.5).Add(PadXY(2.0, 3.0)))
+	})
+}
+
+func TestPadding_Shrink(t *testing.T) {
+	t.Run("int", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).Shrink(1), Pad(3, 1, 0, 2))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).Shrink(0.1), Pad(0.3, 0.1, 0.0, 0.2))
+	})
+	t.Run("signed, so nothing is clamped", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).Shrink(3), Pad(1, -1, -2, 0))
+	})
+	t.Run("undoes grow", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).Grow(2).Shrink(2), Pad(4.5, 2.5, 1.5, 3.5))
+	})
+}
+
+func TestPadding_ShrinkXY(t *testing.T) {
+	t.Run("int", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).ShrinkXY(2, -1), Pad(2, 0, 2, 4))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.3, 0.5).ShrinkXY(0.1, 0.2), Pad(0.3, 0.1, 0.1, 0.3))
+	})
+	t.Run("equal amounts agree with shrink", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).ShrinkXY(2, 2), Pad(4.5, 2.5, 1.5, 3.5).Shrink(2))
+	})
+	t.Run("undoes grow xy", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).GrowXY(2, 3).ShrinkXY(2, 3), Pad(4.5, 2.5, 1.5, 3.5))
+	})
+}
+
 func TestPadding_Lerp(t *testing.T) {
 	t.Run("interpolates edge by edge", func(t *testing.T) {
 		geomtest.AssertPadding(t, Pad(0.0, 0.0, 0.0, 0.0).Lerp(Pad(8.0, 4.0, 2.0, 6.0), 0.5), Pad(4.0, 2.0, 1.0, 3.0))

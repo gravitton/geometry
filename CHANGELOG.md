@@ -15,6 +15,7 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ### Added
 - `Padding.ScaleXY` and `Padding.UnscaleXY` return the padding with its horizontal and vertical amounts scaled or divided by factors of their own
+- `Padding.Grow`, `Padding.GrowXY`, `Padding.Shrink` and `Padding.ShrinkXY` return the padding with an amount added to or subtracted from every edge, or one of its own on each axis
 
 ## [v1.26.0](https://github.com/gravitton/geometry/compare/v1.25.0...v1.26.0) (2026-12-13)
 
