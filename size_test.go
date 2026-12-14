@@ -120,6 +120,12 @@ func TestSize_Scale(t *testing.T) {
 		geomtest.AssertSize(t, Sz(2, 3).ScaleXY(2, 3), Sz(4, 9))
 		geomtest.AssertSize(t, Sz(0.4, -0.25).ScaleXY(-1.5, 2), Sz(-0.6, -0.5))
 	})
+	t.Run("returns the size for a unit factor, to the bit", func(t *testing.T) {
+		for _, s := range sizeFixtures {
+			assert.Equal(t, s.Scale(1), s, s.String()+": ")
+			assert.Equal(t, s.ScaleXY(1, 1), s, s.String()+": ")
+		}
+	})
 }
 
 func TestSize_Unscale(t *testing.T) {
@@ -138,6 +144,12 @@ func TestSize_Unscale(t *testing.T) {
 		assert.PanicsWith(t, func() {
 			Sz(10, 20).UnscaleXY(0, 2)
 		}, ErrDivisionByZero)
+	})
+	t.Run("returns the size for a unit factor, to the bit", func(t *testing.T) {
+		for _, s := range sizeFixtures {
+			assert.Equal(t, s.Unscale(1), s, s.String()+": ")
+			assert.Equal(t, s.UnscaleXY(1, 1), s, s.String()+": ")
+		}
 	})
 }
 
@@ -258,6 +270,11 @@ func TestSize_Fit(t *testing.T) {
 			}
 		}
 	})
+	t.Run("returns the size fitted to itself, to the bit", func(t *testing.T) {
+		for _, s := range positiveSizeFixtures() {
+			assert.Equal(t, s.Fit(s), s, s.String()+": ")
+		}
+	})
 }
 
 func TestSize_Fill(t *testing.T) {
@@ -291,6 +308,11 @@ func TestSize_Fill(t *testing.T) {
 					geomtest.AssertNumber(t, filled.AspectRatio(), s.AspectRatio(), fmt.Sprintf("%s over %s: ", s, target))
 				}
 			}
+		}
+	})
+	t.Run("returns the size filled to itself, to the bit", func(t *testing.T) {
+		for _, s := range positiveSizeFixtures() {
+			assert.Equal(t, s.Fill(s), s, s.String()+": ")
 		}
 	})
 }

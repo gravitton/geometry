@@ -97,6 +97,11 @@ func TestPadding_Scale(t *testing.T) {
 	t.Run("float", func(t *testing.T) {
 		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).Scale(2), Pad(0.8, 0.4, 0.2, 0.6))
 	})
+	t.Run("returns the padding for a unit factor, to the bit", func(t *testing.T) {
+		for _, p := range paddingFixtures {
+			assert.Equal(t, p.Scale(1), p, p.String()+": ")
+		}
+	})
 }
 
 func TestPadding_ScaleXY(t *testing.T) {
@@ -108,6 +113,11 @@ func TestPadding_ScaleXY(t *testing.T) {
 	})
 	t.Run("equal factors agree with scale", func(t *testing.T) {
 		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).ScaleXY(3, 3), Pad(4.5, 2.5, 1.5, 3.5).Scale(3))
+	})
+	t.Run("returns the padding for a unit factor, to the bit", func(t *testing.T) {
+		for _, p := range paddingFixtures {
+			assert.Equal(t, p.ScaleXY(1, 1), p, p.String()+": ")
+		}
 	})
 }
 
@@ -125,6 +135,11 @@ func TestPadding_Unscale(t *testing.T) {
 		assert.PanicsWith(t, func() {
 			Pad(4, 2, 1, 3).Unscale(0)
 		}, ErrDivisionByZero)
+	})
+	t.Run("returns the padding for a unit factor, to the bit", func(t *testing.T) {
+		for _, p := range paddingFixtures {
+			assert.Equal(t, p.Unscale(1), p, p.String()+": ")
+		}
 	})
 }
 
@@ -145,6 +160,11 @@ func TestPadding_UnscaleXY(t *testing.T) {
 		assert.PanicsWith(t, func() {
 			Pad(4, 2, 1, 3).UnscaleXY(2, 0)
 		}, ErrDivisionByZero)
+	})
+	t.Run("returns the padding for a unit factor, to the bit", func(t *testing.T) {
+		for _, p := range paddingFixtures {
+			assert.Equal(t, p.UnscaleXY(1, 1), p, p.String()+": ")
+		}
 	})
 }
 
@@ -245,6 +265,11 @@ func TestPadding_Fit(t *testing.T) {
 			}
 		}
 	})
+	t.Run("returns the padding fitted to its own size, to the bit", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			assert.Equal(t, p.Fit(p.Size()), p, p.String()+": ")
+		}
+	})
 }
 
 func TestPadding_Fill(t *testing.T) {
@@ -265,6 +290,11 @@ func TestPadding_Fill(t *testing.T) {
 			for _, target := range positiveSizeFixtures() {
 				geomtest.AssertSize(t, p.Fill(target).Size(), p.Size().Fill(target), p.String()+" over "+target.String()+": ")
 			}
+		}
+	})
+	t.Run("returns the padding filled to its own size, to the bit", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			assert.Equal(t, p.Fill(p.Size()), p, p.String()+": ")
 		}
 	})
 }
