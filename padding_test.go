@@ -220,6 +220,44 @@ func TestPadding_Lerp(t *testing.T) {
 	})
 }
 
+func TestPadding_AtLeast(t *testing.T) {
+	t.Run("raises each smaller amount", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).AtLeast(Pad(1, 5, 2, 0)), Pad(4, 5, 2, 3))
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).AtLeast(PadU(0.25)), Pad(0.4, 0.25, 0.25, 0.3))
+	})
+	t.Run("same padding is unchanged", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).AtLeast(Pad(4, 2, 1, 3)), Pad(4, 2, 1, 3))
+	})
+}
+
+func TestPadding_AtMost(t *testing.T) {
+	t.Run("lowers each larger amount", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).AtMost(Pad(1, 5, 2, 0)), Pad(1, 2, 1, 0))
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).AtMost(PadU(0.25)), Pad(0.25, 0.2, 0.1, 0.25))
+	})
+	t.Run("same padding is unchanged", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).AtMost(Pad(4, 2, 1, 3)), Pad(4, 2, 1, 3))
+	})
+}
+
+func TestPadding_AtLeastZero(t *testing.T) {
+	t.Run("raises a negative amount to zero", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(-4, 2, -1, 3).AtLeastZero(), Pad(0, 2, 0, 3))
+		geomtest.AssertPadding(t, Pad(-0.4, -0.2, -0.1, -0.3).AtLeastZero(), Pad(0.0, 0.0, 0.0, 0.0))
+	})
+	t.Run("a non-negative padding is unchanged", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 0, 3).AtLeastZero(), Pad(4, 2, 0, 3))
+	})
+	t.Run("repairs a shrink past zero", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).Shrink(3).AtLeastZero(), Pad(1, 0, 0, 0))
+	})
+	t.Run("is at least the zero padding", func(t *testing.T) {
+		for _, p := range []Padding[float64]{Pad(-4.0, 2.0, 1.0, 3.0), Pad(4.0, -2.0, -1.0, 3.0), PadU(-1.0), Pad(4.0, 2.0, 1.0, 3.0)} {
+			geomtest.AssertPadding(t, p.AtLeastZero(), p.AtLeast(Padding[float64]{}), p.String())
+		}
+	})
+}
+
 func TestPadding_Equal(t *testing.T) {
 	t.Run("same padding", func(t *testing.T) {
 		assert.True(t, Pad(4, 2, 1, 3).Equal(Pad(4, 2, 1, 3)))

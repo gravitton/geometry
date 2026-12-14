@@ -1,7 +1,7 @@
 package geom
 
 // Padding is the space kept inside the four edges of a box, X first: Left, Right, Top, Bottom. A
-// negative amount moves an edge out.
+// negative amount moves an edge out, and AtLeastZero is its repair.
 type Padding[T Number] struct {
 	Left   T `json:"l"`
 	Right  T `json:"r"`
@@ -102,6 +102,21 @@ func (p Padding[T]) ShrinkXY(amountX, amountY T) Padding[T] {
 // [0, 1].
 func (p Padding[T]) Lerp(padding Padding[T], t float64) Padding[T] {
 	return Padding[T]{Lerp(p.Left, padding.Left, t), Lerp(p.Right, padding.Right, t), Lerp(p.Top, padding.Top, t), Lerp(p.Bottom, padding.Bottom, t)}
+}
+
+// AtLeast returns the padding with each amount raised to at least the one of the given padding.
+func (p Padding[T]) AtLeast(padding Padding[T]) Padding[T] {
+	return Padding[T]{max(p.Left, padding.Left), max(p.Right, padding.Right), max(p.Top, padding.Top), max(p.Bottom, padding.Bottom)}
+}
+
+// AtMost returns the padding with each amount lowered to at most the one of the given padding.
+func (p Padding[T]) AtMost(padding Padding[T]) Padding[T] {
+	return Padding[T]{min(p.Left, padding.Left), min(p.Right, padding.Right), min(p.Top, padding.Top), min(p.Bottom, padding.Bottom)}
+}
+
+// AtLeastZero returns the padding with each negative amount raised to zero.
+func (p Padding[T]) AtLeastZero() Padding[T] {
+	return Padding[T]{max(p.Left, 0), max(p.Right, 0), max(p.Top, 0), max(p.Bottom, 0)}
 }
 
 // Equal reports whether the paddings have equal amounts.
