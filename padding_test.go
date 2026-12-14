@@ -99,6 +99,18 @@ func TestPadding_Scale(t *testing.T) {
 	})
 }
 
+func TestPadding_ScaleXY(t *testing.T) {
+	t.Run("int rounds", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).ScaleXY(1.5, 2), Pad(6, 3, 2, 6))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.4, 0.2, 0.1, 0.3).ScaleXY(2, 0.5), Pad(0.8, 0.4, 0.05, 0.15))
+	})
+	t.Run("equal factors agree with scale", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).ScaleXY(3, 3), Pad(4.5, 2.5, 1.5, 3.5).Scale(3))
+	})
+}
+
 func TestPadding_Unscale(t *testing.T) {
 	t.Run("int rounds", func(t *testing.T) {
 		geomtest.AssertPadding(t, Pad(12, 6, 3, 9).Unscale(2), Pad(6, 3, 2, 5))
@@ -112,6 +124,26 @@ func TestPadding_Unscale(t *testing.T) {
 	t.Run("zero factor panics", func(t *testing.T) {
 		assert.PanicsWith(t, func() {
 			Pad(4, 2, 1, 3).Unscale(0)
+		}, ErrDivisionByZero)
+	})
+}
+
+func TestPadding_UnscaleXY(t *testing.T) {
+	t.Run("int rounds", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(12, 6, 3, 9).UnscaleXY(2, 4), Pad(6, 3, 1, 2))
+	})
+	t.Run("float", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(0.8, 0.4, 0.05, 0.15).UnscaleXY(2, 0.5), Pad(0.4, 0.2, 0.1, 0.3))
+	})
+	t.Run("equal factors agree with unscale", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).UnscaleXY(3, 3), Pad(4.5, 2.5, 1.5, 3.5).Unscale(3))
+	})
+	t.Run("undoes scale xy", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(4.5, 2.5, 1.5, 3.5).ScaleXY(4, 0.5).UnscaleXY(4, 0.5), Pad(4.5, 2.5, 1.5, 3.5))
+	})
+	t.Run("zero factor panics", func(t *testing.T) {
+		assert.PanicsWith(t, func() {
+			Pad(4, 2, 1, 3).UnscaleXY(2, 0)
 		}, ErrDivisionByZero)
 	})
 }

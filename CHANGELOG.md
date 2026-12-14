@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.26.0...main)
 
+### Added
+- `Padding.ScaleXY` and `Padding.UnscaleXY` return the padding with its horizontal and vertical amounts scaled or divided by factors of their own
+
 ## [v1.26.0](https://github.com/gravitton/geometry/compare/v1.25.0...v1.26.0) (2026-12-13)
 
 ### Added

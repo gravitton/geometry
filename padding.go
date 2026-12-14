@@ -59,9 +59,21 @@ func (p Padding[T]) Scale(factor float64) Padding[T] {
 	return Padding[T]{Multiply(p.Left, factor), Multiply(p.Right, factor), Multiply(p.Top, factor), Multiply(p.Bottom, factor)}
 }
 
+// ScaleXY returns the padding with its left and right amounts multiplied by factorX, and its top
+// and bottom ones by factorY.
+func (p Padding[T]) ScaleXY(factorX, factorY float64) Padding[T] {
+	return Padding[T]{Multiply(p.Left, factorX), Multiply(p.Right, factorX), Multiply(p.Top, factorY), Multiply(p.Bottom, factorY)}
+}
+
 // Unscale returns the padding with every amount divided by the factor. It panics for a zero factor.
 func (p Padding[T]) Unscale(factor float64) Padding[T] {
 	return Padding[T]{Divide(p.Left, factor), Divide(p.Right, factor), Divide(p.Top, factor), Divide(p.Bottom, factor)}
+}
+
+// UnscaleXY returns the padding with its left and right amounts divided by factorX, and its top
+// and bottom ones by factorY. It panics for a zero factor.
+func (p Padding[T]) UnscaleXY(factorX, factorY float64) Padding[T] {
+	return Padding[T]{Divide(p.Left, factorX), Divide(p.Right, factorX), Divide(p.Top, factorY), Divide(p.Bottom, factorY)}
 }
 
 // Lerp returns the padding interpolated toward the given one, edge by edge, extrapolated outside
