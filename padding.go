@@ -104,6 +104,18 @@ func (p Padding[T]) Lerp(padding Padding[T], t float64) Padding[T] {
 	return Padding[T]{Lerp(p.Left, padding.Left, t), Lerp(p.Right, padding.Right, t), Lerp(p.Top, padding.Top, t), Lerp(p.Bottom, padding.Bottom, t)}
 }
 
+// Fit returns the padding scaled by FitFactor, the largest in proportion whose Width and Height fit
+// in the given size. For an integer T each amount rounds, so a total may pass its extent by one.
+func (p Padding[T]) Fit(size Size[T]) Padding[T] {
+	return p.Scale(p.FitFactor(size))
+}
+
+// Fill returns the padding scaled by FillFactor, the smallest in proportion whose Width and Height
+// cover the given size.
+func (p Padding[T]) Fill(size Size[T]) Padding[T] {
+	return p.Scale(p.FillFactor(size))
+}
+
 // AtLeast returns the padding with each amount raised to at least the one of the given padding.
 func (p Padding[T]) AtLeast(padding Padding[T]) Padding[T] {
 	return Padding[T]{max(p.Left, padding.Left), max(p.Right, padding.Right), max(p.Top, padding.Top), max(p.Bottom, padding.Bottom)}
@@ -117,6 +129,35 @@ func (p Padding[T]) AtMost(padding Padding[T]) Padding[T] {
 // AtLeastZero returns the padding with each negative amount raised to zero.
 func (p Padding[T]) AtLeastZero() Padding[T] {
 	return Padding[T]{max(p.Left, 0), max(p.Right, 0), max(p.Top, 0), max(p.Bottom, 0)}
+}
+
+// FitFactor returns the factor Fit scales the padding by: the largest that fits its Width and
+// Height in the given size. An axis of zero total limits nothing, and the zero padding gives zero. A
+// negative total or extent has no meaning.
+func (p Padding[T]) FitFactor(size Size[T]) float64 {
+	return min(p.ratios(size))
+}
+
+// FillFactor returns the factor Fill scales the padding by: the smallest that makes its Width and
+// Height cover the given size. An axis of zero total limits nothing, and the zero padding gives
+// zero. A negative total or extent has no meaning.
+func (p Padding[T]) FillFactor(size Size[T]) float64 {
+	return max(p.ratios(size))
+}
+
+// ratios returns the factors that scale the Width and the Height onto the given size. An axis of
+// zero total takes the factor of the other, so a padding on one axis alone is scaled by that axis.
+func (p Padding[T]) ratios(size Size[T]) (float64, float64) {
+	x, y := ratio(size.Width, p.Width()), ratio(size.Height, p.Height())
+
+	if p.Width() == 0 {
+		x = y
+	}
+	if p.Height() == 0 {
+		y = x
+	}
+
+	return x, y
 }
 
 // Equal reports whether the paddings have equal amounts.

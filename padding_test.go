@@ -220,6 +220,55 @@ func TestPadding_Lerp(t *testing.T) {
 	})
 }
 
+func TestPadding_Fit(t *testing.T) {
+	t.Run("limited by the tighter axis", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(6.0, 2.0, 1.0, 3.0).Fit(Sz(4.0, 10.0)), Pad(3.0, 1.0, 0.5, 1.5))
+		geomtest.AssertPadding(t, Pad(6.0, 2.0, 1.0, 3.0).Fit(Sz(16.0, 2.0)), Pad(3.0, 1.0, 0.5, 1.5))
+	})
+	t.Run("scales up as well as down", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(6.0, 2.0, 1.0, 3.0).Fit(Sz(16.0, 16.0)), Pad(12.0, 4.0, 2.0, 6.0))
+	})
+	t.Run("a padding on one axis is limited by it alone", func(t *testing.T) {
+		geomtest.AssertPadding(t, PadXY(3.0, 0.0).Fit(Sz(3.0, 1.0)), PadXY(1.5, 0.0))
+		geomtest.AssertPadding(t, PadXY(0.0, 2.0).Fit(Sz(1.0, 8.0)), PadXY(0.0, 4.0))
+	})
+	t.Run("the zero padding stays zero", func(t *testing.T) {
+		geomtest.AssertPadding(t, PadU(0).Fit(Sz(10, 10)), PadU(0))
+	})
+	t.Run("int rounds each amount, so a total may pass by one", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(3, 3, 1, 1).Fit(Sz(5, 10)), Pad(3, 3, 1, 1))
+	})
+	t.Run("agrees with fitting its size", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			for _, target := range positiveSizeFixtures() {
+				geomtest.AssertSize(t, p.Fit(target).Size(), p.Size().Fit(target), p.String()+" into "+target.String()+": ")
+			}
+		}
+	})
+}
+
+func TestPadding_Fill(t *testing.T) {
+	t.Run("limited by the looser axis", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(6.0, 2.0, 1.0, 3.0).Fill(Sz(4.0, 10.0)), Pad(15.0, 5.0, 2.5, 7.5))
+	})
+	t.Run("scales down as well as up", func(t *testing.T) {
+		geomtest.AssertPadding(t, Pad(6.0, 2.0, 1.0, 3.0).Fill(Sz(2.0, 1.0)), Pad(1.5, 0.5, 0.25, 0.75))
+	})
+	t.Run("a padding on one axis is limited by it alone", func(t *testing.T) {
+		geomtest.AssertPadding(t, PadXY(3.0, 0.0).Fill(Sz(3.0, 10.0)), PadXY(1.5, 0.0))
+	})
+	t.Run("the zero padding stays zero", func(t *testing.T) {
+		geomtest.AssertPadding(t, PadU(0).Fill(Sz(10, 10)), PadU(0))
+	})
+	t.Run("agrees with filling its size", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			for _, target := range positiveSizeFixtures() {
+				geomtest.AssertSize(t, p.Fill(target).Size(), p.Size().Fill(target), p.String()+" over "+target.String()+": ")
+			}
+		}
+	})
+}
+
 func TestPadding_AtLeast(t *testing.T) {
 	t.Run("raises each smaller amount", func(t *testing.T) {
 		geomtest.AssertPadding(t, Pad(4, 2, 1, 3).AtLeast(Pad(1, 5, 2, 0)), Pad(4, 5, 2, 3))
@@ -254,6 +303,47 @@ func TestPadding_AtLeastZero(t *testing.T) {
 	t.Run("is at least the zero padding", func(t *testing.T) {
 		for _, p := range []Padding[float64]{Pad(-4.0, 2.0, 1.0, 3.0), Pad(4.0, -2.0, -1.0, 3.0), PadU(-1.0), Pad(4.0, 2.0, 1.0, 3.0)} {
 			geomtest.AssertPadding(t, p.AtLeastZero(), p.AtLeast(Padding[float64]{}), p.String())
+		}
+	})
+}
+
+func TestPadding_FitFactor(t *testing.T) {
+	t.Run("the factor of the tighter axis", func(t *testing.T) {
+		assert.Equal(t, Pad(6, 2, 1, 3).FitFactor(Sz(4, 10)), 0.5)
+		assert.Equal(t, Pad(6, 2, 1, 3).FitFactor(Sz(16, 16)), 2.0)
+	})
+	t.Run("an axis of zero total limits nothing", func(t *testing.T) {
+		assert.Equal(t, PadXY(3, 0).FitFactor(Sz(3, 1)), 0.5)
+		assert.Equal(t, PadXY(0, 2).FitFactor(Sz(1, 8)), 2.0)
+	})
+	t.Run("the zero padding gives zero", func(t *testing.T) {
+		assert.Equal(t, PadU(0).FitFactor(Sz(10, 10)), 0.0)
+	})
+	t.Run("is the factor Fit scales by", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			for _, target := range positiveSizeFixtures() {
+				geomtest.AssertPadding(t, p.Scale(p.FitFactor(target)), p.Fit(target), p.String()+" into "+target.String()+": ")
+			}
+		}
+	})
+}
+
+func TestPadding_FillFactor(t *testing.T) {
+	t.Run("the factor of the looser axis", func(t *testing.T) {
+		assert.Equal(t, Pad(6, 2, 1, 3).FillFactor(Sz(4, 10)), 2.5)
+		assert.Equal(t, Pad(6, 2, 1, 3).FillFactor(Sz(2, 1)), 0.25)
+	})
+	t.Run("an axis of zero total limits nothing", func(t *testing.T) {
+		assert.Equal(t, PadXY(3, 0).FillFactor(Sz(3, 10)), 0.5)
+	})
+	t.Run("the zero padding gives zero", func(t *testing.T) {
+		assert.Equal(t, PadU(0).FillFactor(Sz(10, 10)), 0.0)
+	})
+	t.Run("is the factor Fill scales by", func(t *testing.T) {
+		for _, p := range positivePaddingFixtures() {
+			for _, target := range positiveSizeFixtures() {
+				geomtest.AssertPadding(t, p.Scale(p.FillFactor(target)), p.Fill(target), p.String()+" over "+target.String()+": ")
+			}
 		}
 	})
 }
@@ -401,6 +491,18 @@ func ExamplePad() {
 	// Output:
 	// Pad(5;4;2;3)
 	// Pad(1.50;1.50;1.50;1.50)
+}
+
+// positivePaddingFixtures returns the fixtures with no negative amount and a total on both axes.
+func positivePaddingFixtures() []Padding[float64] {
+	var paddings []Padding[float64]
+	for _, p := range paddingFixtures {
+		if p.AtLeastZero().Equal(p) && p.Width() > 0 && p.Height() > 0 {
+			paddings = append(paddings, p)
+		}
+	}
+
+	return paddings
 }
 
 // paddingFixtures span uniform, per-axis, zero, and negative edges.
