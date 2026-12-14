@@ -11,7 +11,9 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/geometry/compare/v1.26.0...main)
+## [Unreleased](https://github.com/gravitton/geometry/compare/v1.27.0...main)
+
+## [v1.27.0](https://github.com/gravitton/geometry/compare/v1.26.0...v1.27.0) (2026-12-14)
 
 ### Added
 - `Padding.ScaleXY` and `Padding.UnscaleXY` return the padding with its horizontal and vertical amounts scaled or divided by factors of their own
