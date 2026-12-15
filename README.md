@@ -771,11 +771,11 @@ A segment crossing a regular octagon of radius 2.
 
 ## Resources
 
-- [Go libraries for 2D games: geometry, hexagon and grid][link-post-libraries]
-- [What generics over number types cost in Go][link-post-generics]
-- [Closed boundaries within a tolerance in a Go geometry library][link-post-boundaries]
-- [Fused multiply-add in Go: the same float bits on amd64 and arm64][link-post-fused]
-- [2D collision detection in Go: contacts, sweeps and raycasts][link-post-collisions]
+- [What a 2D game needs in Go][link-post-libraries]
+- [Generics over number types in Go][link-post-generics]
+- [Closed boundaries in Go][link-post-boundaries]
+- [Fused multiply-add in Go][link-post-fused]
+- [2D collision detection in Go][link-post-collisions]
 
 ## Credits
 
