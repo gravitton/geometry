@@ -27,7 +27,7 @@ Generic, cross-platform deterministic 2D geometry: shapes, paths, collisions and
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/hero-light.svg">
-  <img alt="One map of walls, rough ground, a scout and a goal, drawn three times: the scout's view, cast by rays that stop at the walls, and one ray reflected until it reaches the goal, with the normal where it lands; the scout swept toward the goal until it hits a wall, with the normal of the hit; and a curved route to the goal, a first try crossing a wall where IntersectionSegment finds it, the second clear of the walls" src="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/hero-light.svg">
+  <img alt="Shapes of every kind on grid paper, crowded around a hexagon and fading outward, with three rays that leave every other corner of the hexagon and reflect off the shapes they hit, each ray dimmer after every hit until it stops at the ninth, and the shapes tinted blue by the ray that hits them" src="https://raw.githubusercontent.com/gravitton/geometry/refs/heads/main/docs/images/hero-light.svg">
 </picture>
 <br>
 <sub>Every picture in this README is drawn from what the package returns for the call beside it.</sub>

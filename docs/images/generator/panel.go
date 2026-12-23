@@ -26,14 +26,18 @@ func paper(t theme, caption string, area geom.Box[float64]) *panel {
 	}
 
 	p := newPanel(t, caption)
-	for x := area.Min.X; x <= area.Max.X; x++ {
-		p.line(geom.Pt(x, area.Min.Y), geom.Pt(x, area.Max.Y), style{stroke: t.edge, width: ruleWidth(x)})
-	}
-	for y := area.Min.Y; y <= area.Max.Y; y++ {
-		p.line(geom.Pt(area.Min.X, y), geom.Pt(area.Max.X, y), style{stroke: t.edge, width: ruleWidth(y)})
-	}
+	p.grid(area)
 
 	return p
+}
+
+func (p *panel) grid(area geom.Box[float64]) {
+	for x := area.Min.X; x <= area.Max.X; x++ {
+		p.line(geom.Pt(x, area.Min.Y), geom.Pt(x, area.Max.Y), style{stroke: p.theme.edge, width: ruleWidth(x)})
+	}
+	for y := area.Min.Y; y <= area.Max.Y; y++ {
+		p.line(geom.Pt(area.Min.X, y), geom.Pt(area.Max.X, y), style{stroke: p.theme.edge, width: ruleWidth(y)})
+	}
 }
 
 func ruleWidth(at float64) float64 {

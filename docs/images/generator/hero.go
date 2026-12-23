@@ -3,242 +3,288 @@ package main
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 
 	geom "github.com/gravitton/geometry"
 )
 
 const (
-	tileSize = 0.9
-	bodySize = 0.3
+	heroSeed   = 203238
+	heroTurn   = 90.0
+	heroRays   = 3
+	heroHits   = 9
+	heroDim    = 0.8
+	heroThrows = 26000
+	heroGap    = 0.36
+	heroSkim   = 0.12
+	heroReach  = 27.0
+	heroStroke = 5.0
 )
 
-var heroMap = []string{
-	"...............",
-	"..#.....#......",
-	"..#.....#....G.",
-	"..#..~~.#......",
-	"....S~~........",
-	"..#..~~...##...",
-	"..#.......#....",
-	"..........#....",
-	"...............",
-}
-
-type world struct {
-	bounds geom.Box[float64]
-	ground []geom.Box[float64]
-	rough  []geom.Box[float64]
-	walls  []geom.Box[float64]
-	scout  point
-	goal   point
+type body struct {
+	shape  geom.Shape[float64]
+	center point
+	reach  float64
 }
 
 func hero(t theme) []*panel {
-	w := worldOf(heroMap)
-
-	return []*panel{w.view(t), w.sweep(t), w.curve(t)}
-}
-
-func (w world) view(t theme) *panel {
-	p := w.backdrop(t, "Raycast(ray, wall), Reflect(normal)")
-	light := geom.Pol(sight(geom.Sect(w.scout, 6*tileSize, 0, 2*math.Pi), w.bounds, w.solids()))
-	p.area(light.Points, style{fill: t.accentSoft})
-	w.edges(p)
-	w.draw(p)
-	angle, hits := w.aim()
-	from := w.scout
-	for _, hit := range hits {
-		p.line(from, hit.Point, style{stroke: t.accent, width: 2})
-		p.dot(hit.Point, t.accent)
-		from = hit.Point
+	center := geom.Pt(16.1, 7.3)
+	mass := geom.RegularPolygonWithOrientation(center, geom.SzU(1.25), 6, geom.OrientationPointyTop)
+	halo := mass.Scale(1.32)
+	bodies := scatter(center, halo)
+	light := map[int]float64{}
+	var paths [][]point
+	for i := range heroRays {
+		ray := rayFrom(center, halo, i)
+		path, hits := bounce(bodies, ray.Origin, ray.Vector)
+		paths = append(paths, path)
+		for i, hit := range hits {
+			light[hit] = max(light[hit], strengthOf(i))
+		}
 	}
-	last := hits[len(hits)-1]
-	p.arrow(last.Point, last.Point.Add(last.Normal.Multiply(0.9)), t.leaf, false)
-	p.fill(geom.Circ(w.goal, bodySize), t.cool, t.cool)
-	p.fill(geom.RegPol(w.scout, geom.SzU(0.35), 5, 0, angle), t.accent, t.accent)
 
-	return p
-}
-
-func (w world) sweep(t theme) *panel {
-	p := w.backdrop(t, "Sweep(scout, motion, wall)")
-	w.draw(p)
-	scout := geom.Circ(w.scout, bodySize)
-	motion := w.goal.Subtract(w.scout)
-	p.arrow(w.scout, w.goal, t.muted, true)
-	if hit, ok := sweep(scout, motion, w.walls); ok {
-		p.fill(scout.Translate(motion.Multiply(hit.Fraction)), t.accentSoft, t.accent)
-		p.arrow(hit.Point, hit.Point.Add(hit.Normal.Multiply(1.2)), t.leaf, false)
-		p.dot(hit.Point, t.accent)
+	p := newPanel(t, "Raycast(ray, shape), vector.Reflect(hit.Normal)")
+	sheet := geom.Bx(geom.Pt(0.0, 0.0), geom.Pt(48.0, 16.0))
+	p.clip(heroArea().MoveTo(p.scaled(geom.Pt(23.8, 7.5))))
+	p.grid(sheet)
+	for i, b := range bodies {
+		near := fade(b.center.DistanceTo(center), heroReach)
+		strength := 0.16 + float64(0.84*near*math.Sqrt(near))
+		strength += float64((1 - strength) * math.Sqrt(light[i]))
+		p.solid(b.shape, blend(t.page, blend(t.accent, t.cool, light[i]), strength))
 	}
-	p.fill(scout, t.accent, t.accent)
-	p.fill(geom.Circ(w.goal, bodySize), t.cool, t.cool)
+	p.solid(halo, t.page)
+	for _, path := range paths {
+		for i := len(path) - 2; i >= 0; i-- {
+			p.line(path[i], path[i+1], style{stroke: blend(t.page, t.cool, strengthOf(i)), width: widthOfRay(i)})
+		}
+	}
+	p.solid(mass, t.ink)
 
-	return p
+	return []*panel{p}
 }
 
-func (w world) curve(t theme) *panel {
-	p := w.backdrop(t, "curve.IntersectionSegment(edge)")
-	w.draw(p)
-	blocked := geom.CubBez(w.scout, geom.Pt(6.0, 1.2), geom.Pt(9.6, 1.6), w.goal)
-	p.path(blocked.Polyline(tolerance).Points, style{stroke: t.muted, width: 1.5, dashed: true})
-	for _, wall := range w.walls {
-		for edge := range wall.Edges() {
-			for _, at := range blocked.IntersectionSegment(edge) {
-				p.dot(at, t.accent)
+func rayFrom(center point, halo geom.RegularPolygon[float64], i int) geom.Ray[float64] {
+	vector := geom.VectorFromAngle(geom.ToRadians(heroTurn+float64(i)*360/heroRays), 1.0)
+
+	return geom.Ray[float64]{Origin: center.Add(vector.Multiply(halo.Radius.Width)), Vector: vector}
+}
+
+func widthOfRay(hit int) float64 {
+	return 3 * strengthOf(hit)
+}
+
+func strengthOf(hit int) float64 {
+	strength := 1.0
+	for range hit {
+		strength *= heroDim
+	}
+
+	return strength
+}
+
+func blend(from, to string, share float64) string {
+	var a, b [3]int
+	for i, color := range []string{from, to} {
+		channels := []*[3]int{&a, &b}[i]
+		if _, err := fmt.Sscanf(color, "#%02x%02x%02x", &channels[0], &channels[1], &channels[2]); err != nil {
+			panic(fmt.Sprintf("diagrams: color %s: %v", color, err))
+		}
+	}
+
+	mixed := [3]int{}
+	for i := range mixed {
+		mixed[i] = geom.Lerp(a[i], b[i], share)
+	}
+
+	return fmt.Sprintf("#%02x%02x%02x", mixed[0], mixed[1], mixed[2])
+}
+
+func bounce(bodies []body, from point, vector geom.Vector[float64]) ([]point, []int) {
+	path := []point{from}
+	var hits []int
+	last := -1
+	for range heroHits {
+		var nearest geom.Hit[float64]
+		next := -1
+		for i, b := range bodies {
+			hit, ok := geom.Raycast(geom.Ray[float64]{Origin: from, Vector: vector}, b.shape)
+			if ok && i != last && (next < 0 || hit.Fraction < nearest.Fraction) {
+				nearest, next = hit, i
 			}
 		}
-	}
-	clear := geom.CubBez(w.scout, geom.Pt(8.4, 5.2), geom.Pt(9.6, 2.8), w.goal)
-	p.path([]point{clear.Start, clear.Control1, clear.Control2, clear.End}, style{stroke: t.muted, width: 1, dashed: true})
-	p.path(clear.Polyline(tolerance).Points, style{stroke: t.cool, width: 2.5})
-	p.ring(clear.Control1, t.muted)
-	p.ring(clear.Control2, t.muted)
-	p.fill(geom.Circ(w.scout, bodySize), t.accent, t.accent)
-	p.fill(geom.Circ(w.goal, bodySize), t.cool, t.cool)
-
-	return p
-}
-
-func (w world) backdrop(t theme, caption string) *panel {
-	p := newPanel(t, caption)
-	for _, cell := range w.ground {
-		p.area(cell.Polygon().Points, style{fill: t.cell, stroke: t.edge, width: 1})
-	}
-	for _, cell := range w.rough {
-		p.area(cell.Polygon().Points, style{fill: t.leafSoft, stroke: t.edge, width: 1})
-	}
-
-	return p
-}
-
-func (w world) edges(p *panel) {
-	for _, cell := range append(append([]geom.Box[float64]{}, w.ground...), w.rough...) {
-		p.area(cell.Polygon().Points, style{stroke: p.theme.edge, width: 1})
-	}
-}
-
-func (w world) draw(p *panel) {
-	for _, wall := range w.walls {
-		p.area(wall.Polygon().Points, style{fill: p.theme.wall, stroke: p.theme.cell, width: 1})
-	}
-}
-
-func (w world) solids() []geom.Shape[float64] {
-	solids := make([]geom.Shape[float64], len(w.walls))
-	for i, wall := range w.walls {
-		solids[i] = wall
-	}
-
-	return solids
-}
-
-func (w world) fence() []geom.Shape[float64] {
-	b := w.bounds
-	return []geom.Shape[float64]{
-		geom.Bx(geom.Pt(b.Min.X-1, b.Min.Y-1), geom.Pt(b.Max.X+1, b.Min.Y)),
-		geom.Bx(geom.Pt(b.Min.X-1, b.Max.Y), geom.Pt(b.Max.X+1, b.Max.Y+1)),
-		geom.Bx(geom.Pt(b.Min.X-1, b.Min.Y), geom.Pt(b.Min.X, b.Max.Y)),
-		geom.Bx(geom.Pt(b.Max.X, b.Min.Y), geom.Pt(b.Max.X+1, b.Max.Y)),
-	}
-}
-
-func worldOf(rows []string) world {
-	size := geom.SzU(tileSize)
-	w := world{bounds: geom.Bx(geom.Pt(0.0, 0.0), geom.Pt(float64(len(rows[0]))*tileSize, float64(len(rows))*tileSize))}
-	for y, row := range rows {
-		for x, tile := range row {
-			box := geom.BoxFromMin(geom.Pt(float64(x)*tileSize, float64(y)*tileSize), size)
-			switch tile {
-			case '#':
-				w.walls = append(w.walls, box)
-			case '~':
-				w.rough = append(w.rough, box)
-			case 'S':
-				w.ground, w.scout = append(w.ground, box), box.Center()
-			case 'G':
-				w.ground, w.goal = append(w.ground, box), box.Center()
-			case '.':
-				w.ground = append(w.ground, box)
-			default:
-				panic(fmt.Sprintf("diagrams: unknown tile %q on the hero map", tile))
-			}
-		}
-	}
-
-	return w
-}
-
-func sight(view geom.Sector[float64], scene geom.Box[float64], solids []geom.Shape[float64]) []point {
-	outline := []point{view.Center}
-	for angle := view.Angle; angle <= view.Angle+view.Sweep; angle += 0.002 {
-		ray := geom.Ry(view.Center, geom.VectorFromAngle(angle, 1.0))
-		reach := float64(view.Radius)
-		if exit, ok := ray.ClipBox(scene); ok {
-			reach = min(reach, exit.Length())
-		}
-		for _, solid := range solids {
-			if hit, ok := geom.Raycast(ray, solid); ok {
-				reach = min(reach, hit.Fraction)
-			}
-		}
-		outline = append(outline, ray.PointAt(reach))
-	}
-
-	return outline
-}
-
-func sweep(body geom.Circle[float64], motion geom.Vector[float64], walls []geom.Box[float64]) (geom.Hit[float64], bool) {
-	nearest, found := geom.Hit[float64]{}, false
-	for _, wall := range walls {
-		if hit, ok := geom.Sweep[float64](body, motion, wall); ok && (!found || hit.Fraction < nearest.Fraction) {
-			nearest, found = hit, true
-		}
-	}
-
-	return nearest, found
-}
-
-func raycast(ray geom.Ray[float64], solids []geom.Shape[float64]) (geom.Hit[float64], bool) {
-	nearest, found := geom.Hit[float64]{}, false
-	for _, solid := range solids {
-		if hit, ok := geom.Raycast(ray, solid); ok && (!found || hit.Fraction < nearest.Fraction) {
-			nearest, found = hit, true
-		}
-	}
-
-	return nearest, found
-}
-
-func (w world) aim() (float64, []geom.Hit[float64]) {
-	for bounces := 2; bounces <= 4; bounces++ {
-		for step := range 3600 {
-			angle := float64(step) * 2 * math.Pi / 3600
-			hits := w.reflect(geom.Ry(w.scout, geom.VectorFromAngle(angle, 1.0)), bounces)
-			if len(hits) == bounces+1 && geom.Circ(w.goal, bodySize).Contains(hits[bounces].Point) {
-				return angle, hits
-			}
-		}
-	}
-
-	panic(fmt.Sprintf("diagrams: no ray from %s reaches the goal at %s in four bounces", w.scout, w.goal))
-}
-
-func (w world) reflect(ray geom.Ray[float64], bounces int) []geom.Hit[float64] {
-	goal := geom.Circ(w.goal, bodySize)
-	targets := append(append(w.solids(), w.fence()...), goal)
-	hits := make([]geom.Hit[float64], 0, bounces+1)
-	for range bounces + 1 {
-		hit, ok := raycast(ray, targets)
-		if !ok {
+		if next < 0 {
 			break
 		}
-		hits = append(hits, hit)
-		if goal.Contains(hit.Point) {
-			break
+		from, vector, last = nearest.Point, vector.Reflect(nearest.Normal), next
+		gap := widthOfRay(len(hits)) / 2
+		if _, thin := bodies[next].shape.(geom.Segment[float64]); thin {
+			gap += heroStroke / 2
 		}
-		ray = geom.Ry(hit.Point.Add(hit.Normal.Multiply(0.01)), ray.Vector.Reflect(hit.Normal))
+		path = append(path, from.Add(nearest.Normal.Multiply(gap/unit)))
+		hits = append(hits, next)
 	}
 
-	return hits
+	return path, hits
+}
+
+func (p *panel) solid(shape geom.Shape[float64], color string) {
+	switch shape := shape.(type) {
+	case geom.Circle[float64]:
+		p.circle(p.scaled(shape.Center), hundredths(shape.Radius*unit), style{fill: color})
+	case geom.Segment[float64]:
+		p.line(shape.Start, shape.End, style{stroke: color, width: heroStroke})
+	case geom.Capsule[float64]:
+		p.area(shape.Polygon(tolerance/10).Points, style{fill: color})
+	case geom.Ellipse[float64]:
+		p.area(shape.Polygon(tolerance/10).Points, style{fill: color})
+	case geom.Sector[float64]:
+		p.area(shape.Polygon(tolerance/10).Points, style{fill: color})
+	default:
+		p.area(outline(shape), style{fill: color})
+	}
+}
+
+// scatter throws the bodies the rays bounce off, one hit of every ray in turn, and then the rest of
+// the crowd around them, as close to the rays as to each other.
+func scatter(center point, halo geom.RegularPolygon[float64]) []body {
+	random := rand.New(rand.NewPCG(heroSeed, 3))
+	var bodies []body
+	var trail []geom.Segment[float64]
+	free := func(b body) bool {
+		if apart(b.shape, halo) < heroGap || touches(b, bodies) {
+			return false
+		}
+		for _, step := range trail {
+			if apart(b.shape, step) < heroSkim-heroStroke/unit/2 {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	var rays [heroRays]geom.Ray[float64]
+	for i := range rays {
+		rays[i] = rayFrom(center, halo, i)
+	}
+	for range heroHits {
+		for i, ray := range rays {
+			b, hit := target(random, ray, center, free, func(step geom.Segment[float64]) bool {
+				return step.DistanceTo(center) > 0.99*halo.Radius.Width && clear(step, bodies, trail)
+			})
+			bodies = append(bodies, b)
+			trail = append(trail, geom.Seg(ray.Origin, hit.Point))
+			rays[i] = geom.Ray[float64]{Origin: hit.Point, Vector: ray.Vector.Reflect(hit.Normal)}
+		}
+	}
+
+	for range heroThrows {
+		at := geom.Pt(float64(random.Float64()*(heroWidth/unit+2))-1, float64(random.Float64()*(heroDepth/unit+2))-1)
+		if random.Float64() > max(0.4*density(at, center), 0.012) {
+			continue
+		}
+		if b := bodyAt(random, at, center); free(b) {
+			bodies = append(bodies, b)
+		}
+	}
+
+	return bodies
+}
+
+func target(random *rand.Rand, ray geom.Ray[float64], center point, free func(body) bool, open func(geom.Segment[float64]) bool) (body, geom.Hit[float64]) {
+	view := geom.Bx(geom.Pt(1.3, 1.1), geom.Pt(46.3, 13.9))
+	for range 400 {
+		far := 1.2 + float64(5*random.Float64()*random.Float64())
+		at := ray.Origin.Add(ray.Vector.Multiply(far)).Add(geom.VectorFromAngle(random.Float64()*2*math.Pi, 0.7*random.Float64()))
+		b := bodyAt(random, at, center)
+		hit, ok := geom.Raycast(ray, b.shape)
+		if !ok || !view.Contains(at) || !free(b) || ray.Origin.DistanceTo(hit.Point) < 1.1 {
+			continue
+		}
+		facing := -ray.Vector.Dot(hit.Normal)
+		side := hit.Normal.Normal().Multiply(0.16)
+		flat := b.shape.DistanceTo(hit.Point.Add(side)) < 0.05 && b.shape.DistanceTo(hit.Point.Add(side.Negate())) < 0.05
+		next := hit.Point.Add(ray.Vector.Reflect(hit.Normal).Multiply(2.2))
+		if facing > 0.3 && facing < 0.92 && flat && view.Contains(next) && open(geom.Seg(ray.Origin, hit.Point)) && open(geom.Seg(hit.Point, next)) {
+			return b, hit
+		}
+	}
+
+	panic("diagrams: a ray of the hero has nowhere to go")
+}
+
+func clear(step geom.Segment[float64], bodies []body, trail []geom.Segment[float64]) bool {
+	for _, b := range bodies {
+		if apart(b.shape, step) < heroSkim-heroStroke/unit/2 && b.shape.DistanceTo(step.Start) > 1e-6 {
+			return false
+		}
+	}
+	for _, other := range trail {
+		if other.End != step.Start && geom.Distance[float64](step, other) < 3*heroSkim {
+			return false
+		}
+	}
+
+	return true
+}
+
+// apart returns how far the drawn shapes are apart: a segment is drawn as a stroke around it.
+func apart(a, b geom.Shape[float64]) float64 {
+	away := geom.Distance(a, b)
+	for _, shape := range []geom.Shape[float64]{a, b} {
+		if _, thin := shape.(geom.Segment[float64]); thin {
+			away -= heroStroke / unit / 2
+		}
+	}
+
+	return away
+}
+
+func density(at, center point) float64 {
+	far := at.DistanceTo(center) / 11
+
+	return 1 / (1 + float64(far*far*far))
+}
+
+func bodyAt(random *rand.Rand, at, center point) body {
+	size := 0.44 + float64(0.6*random.Float64()*random.Float64()) + float64(0.1*density(at, center))
+
+	return body{shape: shapeOf(random, at, size), center: at, reach: 1.2 * size}
+}
+
+func shapeOf(random *rand.Rand, center point, size float64) geom.Shape[float64] {
+	angle := random.Float64() * 2 * math.Pi
+	switch random.IntN(9) {
+	case 0:
+		return geom.Circ(center, 0.8*size)
+	case 1:
+		half := geom.VectorFromAngle(angle, 0.75*size)
+		return geom.Cap(center.Add(half), center.Add(half.Negate()), 0.42*size)
+	case 2:
+		return geom.Rect(center, geom.Sz(1.75*size, 1.05*size), angle)
+	case 3:
+		return geom.Rect(center, geom.SzU(1.4*size), angle)
+	case 4:
+		return geom.RegPol(center, geom.SzU(size), 3, 0, angle)
+	case 5:
+		return geom.RegPol(center, geom.SzU(0.95*size), 5, 0, angle)
+	case 6:
+		return geom.Ell(center, geom.Sz(1.1*size, 0.6*size), angle)
+	case 7:
+		half := geom.VectorFromAngle(angle, 1.05*size)
+		return geom.Seg(center.Add(half), center.Add(half.Negate()))
+	default:
+		return geom.Sect(center, 1.1*size, angle, geom.ToRadians(60+float64(115*random.Float64())))
+	}
+}
+
+func touches(b body, bodies []body) bool {
+	for _, other := range bodies {
+		if b.center.DistanceTo(other.center) < b.reach+other.reach+heroGap && apart(b.shape, other.shape) < heroGap {
+			return true
+		}
+	}
+
+	return false
 }
