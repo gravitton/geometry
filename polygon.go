@@ -24,6 +24,31 @@ func Pol[T Number](points []Point[T]) Polygon[T] {
 	return Polygon[T]{points}
 }
 
+// Star returns the star of the tips on the circle with the outer radius and the notches between
+// them, halfway round, on the one with the inner radius, both radii taken absolute. The first tip
+// is at the angle in radians and the vertices follow by increasing angle, clockwise as drawn on a
+// screen with Y pointing down. Two equal radii give a regular outline of twice as many vertices,
+// and no tips the empty polygon.
+func Star[T Number](center Point[T], outer, inner T, tips int, angle float64) Polygon[T] {
+	if tips <= 0 {
+		return Polygon[T]{}
+	}
+
+	outer, inner = Abs(outer), Abs(inner)
+	step := math.Pi / float64(tips)
+
+	points := make([]Point[T], 0, 2*tips)
+	for i := range tips {
+		tip := angle + float64(float64(2*i)*step)
+		points = append(points,
+			center.Add(VectorFromAngle(tip, outer)),
+			center.Add(VectorFromAngle(tip+step, inner)),
+		)
+	}
+
+	return Polygon[T]{points}
+}
+
 // Vertices returns an iterator over Points in order.
 func (p Polygon[T]) Vertices() iter.Seq[Point[T]] {
 	return slices.Values(p.Points)

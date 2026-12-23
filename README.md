@@ -291,6 +291,8 @@ p.Grow(0.5)     // every edge moved out along its normal; Shrink moves them in
 
 front, back := p.Split(geom.Ln(geom.Pt(3.0, 0.0), geom.Vec(1.0, 2.0))) // meeting exactly along the line
 
+geom.Star(geom.Pt(5.0, 5.0), 4, 2, 5, -math.Pi/2) // five tips at 4 from the center, the first up, and notches at 2
+
 for vertex := range p.Vertices() { // the same loop walks a Rectangle, RegularPolygon or Box
 }
 ```

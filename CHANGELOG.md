@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/geometry/compare/v1.27.0...main)
 
+### Added
+- `Star` returns the polygon of a star, its tips on one circle and its notches on another
+
 ## [v1.27.0](https://github.com/gravitton/geometry/compare/v1.26.0...v1.27.0) (2026-12-14)
 
 ### Added

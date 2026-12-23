@@ -21,6 +21,49 @@ func TestPolygon_Constructor(t *testing.T) {
 	})
 }
 
+func TestStar(t *testing.T) {
+	t.Run("alternates the tips and the notches from the angle", func(t *testing.T) {
+		star := Star(Pt(10.0, 20.0), 4, 2, 2, 0)
+
+		geomtest.AssertPolygon(t, star, Pol([]Point[float64]{{14, 20}, {10, 22}, {6, 20}, {10, 18}}))
+	})
+	t.Run("the angle turns the first tip", func(t *testing.T) {
+		star := Star(Pt(0.0, 0.0), 10, 5, 5, -math.Pi/2)
+
+		assert.Length(t, star.Points, 10)
+		geomtest.AssertPoint(t, star.Points[0], Pt(0.0, -10.0))
+		geomtest.AssertPoint(t, star.Points[5], Pt(0.0, 5.0))
+	})
+	t.Run("winds clockwise about its center", func(t *testing.T) {
+		star := Star(Pt(3.0, -7.0), 10, 4, 7, 0.3)
+
+		assert.Equal(t, star.Winding(), WindingClockwise)
+		assert.False(t, star.IsConvex())
+		geomtest.AssertPoint(t, star.Centroid(), Pt(3.0, -7.0))
+		assert.EqualDelta(t, star.Area(), 7*10*4*math.Sin(math.Pi/7), 1e-9)
+	})
+	t.Run("int rounds the vertices", func(t *testing.T) {
+		star := Star(Pt(0, 0), 10, 4, 3, 0)
+
+		geomtest.AssertPolygon(t, star, Pol([]Point[int]{{10, 0}, {2, 3}, {-5, 9}, {-4, 0}, {-5, -9}, {2, -3}}))
+	})
+	t.Run("takes the radii absolute", func(t *testing.T) {
+		geomtest.AssertPolygon(t, Star(Pt(1.0, 2.0), -4, -2, 5, 1), Star(Pt(1.0, 2.0), 4, 2, 5, 1))
+	})
+	t.Run("equal radii give a regular outline", func(t *testing.T) {
+		geomtest.AssertPolygon(t, Star(Pt(1.0, 2.0), 4, 4, 3, 0.5), RegPol(Pt(1.0, 2.0), SzU(4.0), 6, 0.5, 0).Polygon())
+	})
+	t.Run("no tips give the empty polygon", func(t *testing.T) {
+		assert.Nil(t, Star(Pt(1.0, 2.0), 4, 2, 0, 0).Points)
+		assert.Nil(t, Star(Pt(1.0, 2.0), 4, 2, -3, 0).Points)
+	})
+	t.Run("allocates the points alone", func(t *testing.T) {
+		assert.Allocates(t, func() {
+			sinkFloatPoints = Star(Pt(1.0, 2.0), 4, 2, 5, 0).Points
+		}, 1)
+	})
+}
+
 func TestPolygon_Vertices(t *testing.T) {
 	t.Run("iterates the points in order", func(t *testing.T) {
 		geomtest.AssertVertices(t, slices.Collect(Pol(squareVertices()).Vertices()), squareVertices())
