@@ -649,6 +649,29 @@ geomtest.AssertRectangle(t, got, want, "after inset")
 
 Full reference: [pkg.go.dev][link-go-dev-reference].
 
+## Showcase
+
+A lab of the package, live, built on [`gravitton/engine`][link-engine]: a ray cast toward the cursor
+and reflected, balls that collide with one shape of every kind and with each other, a polygon
+dragged and clipped, and a pellet swept so it never passes through a wall.
+
+<p align="center">
+<a href="https://gravitton.github.io/engine/showcase/geometry/">
+<img alt="A ray reflected among shapes of every kind in a field, balls bouncing off them and off each other, and a diamond filled where it overlaps a shape" src="https://gravitton.github.io/engine/showcase/geometry/screencast.gif" width="640">
+</a>
+</p>
+
+[Play it in the browser](https://gravitton.github.io/engine/showcase/geometry/), or read
+[its source][link-showcase].
+
+## Resources
+
+- [What a 2D game needs in Go][link-post-libraries]
+- [Generics over number types in Go][link-post-generics]
+- [Closed boundaries in Go][link-post-boundaries]
+- [Fused multiply-add in Go][link-post-fused]
+- [2D collision detection in Go][link-post-collisions]
+
 ## Benchmarks
 
 `gravitton/geometry` against [gopxl/pixel](https://github.com/gopxl/pixel),
@@ -769,14 +792,6 @@ A segment crossing a regular octagon of radius 2.
 
 <!-- /benchmarks -->
 
-## Resources
-
-- [What a 2D game needs in Go][link-post-libraries]
-- [Generics over number types in Go][link-post-generics]
-- [Closed boundaries in Go][link-post-boundaries]
-- [Fused multiply-add in Go][link-post-fused]
-- [2D collision detection in Go][link-post-collisions]
-
 ## Credits
 
 - [Tomáš Novotný](https://github.com/tomas-novotny)
@@ -808,3 +823,5 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-post-boundaries]:     https://gravitton.github.io/blog/posts/closed-boundaries/
 [link-post-fused]:          https://gravitton.github.io/blog/posts/fused-multiply-add/
 [link-post-collisions]:     https://gravitton.github.io/blog/posts/collisions/
+[link-engine]:              https://github.com/gravitton/engine
+[link-showcase]:            https://github.com/gravitton/engine/tree/main/examples/showcase/geometry#readme
