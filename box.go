@@ -237,8 +237,7 @@ func (b Box[T]) Resize(size Size[T]) Box[T] {
 
 // Grow returns the box with each extent increased by the amount, clamped at zero, so each side
 // moves out by half of it; a negative amount shrinks it. For integer T an odd amount moves one side
-// a unit farther than the other; Outset moves a side by a whole amount, every one with PadU, as a
-// circle grows.
+// a unit farther than the other; Outset with PadU moves every side by the whole amount.
 func (b Box[T]) Grow(amount T) Box[T] {
 	return b.Resize(b.Size().Grow(amount).AtLeastZero())
 }
@@ -252,8 +251,8 @@ func (b Box[T]) GrowXY(amountX, amountY T) Box[T] {
 
 // Shrink returns the box with each extent decreased by the amount, clamped at zero, so each side
 // moves in by half of it until that extent collapses onto its Center; a negative amount grows it.
-// For integer T an odd amount moves one side a unit farther than the other; Inset moves a side by a
-// whole amount, every one with PadU, as a circle shrinks.
+// For integer T an odd amount moves one side a unit farther than the other; Inset with PadU moves
+// every side by the whole amount.
 func (b Box[T]) Shrink(amount T) Box[T] {
 	return b.Resize(b.Size().Shrink(amount).AtLeastZero())
 }

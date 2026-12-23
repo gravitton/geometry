@@ -93,7 +93,8 @@
 //   - [ErrNonFinite] for NaN or ±Inf stored into an integer T by [Cast], so through Multiply, Lerp,
 //     Rotate or Transform of an integer value and Int of a float one, an integer [Sector] or [Arc]
 //     with a non-finite Angle or a NaN Sweep, an integer [RegularPolygon] with a non-finite
-//     Angle or Phase, and an integer zero to a negative power by [Pow];
+//     Angle or Phase, an integer [Star] at a non-finite angle, and an integer zero to a negative
+//     power by [Pow];
 //   - [ErrUnknownOrientation] for an [Orientation] other than [OrientationFlatTop] or
 //     [OrientationPointyTop] to [RegularPolygonOrientationPhase] and every function built on it;
 //   - [ErrCountMismatch] for a differing vertex count to [Polygon.Lerp], [RegularPolygon.Lerp] and

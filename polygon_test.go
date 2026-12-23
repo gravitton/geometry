@@ -57,6 +57,17 @@ func TestStar(t *testing.T) {
 		assert.Nil(t, Star(Pt(1.0, 2.0), 4, 2, 0, 0).Points)
 		assert.Nil(t, Star(Pt(1.0, 2.0), 4, 2, -3, 0).Points)
 	})
+	t.Run("a non-finite angle of an integer star panics", func(t *testing.T) {
+		assert.PanicsWith(t, func() {
+			Star(Pt(0, 0), 4, 2, 5, math.NaN())
+		}, ErrNonFinite)
+		assert.PanicsWith(t, func() {
+			Star(Pt(0, 0), 4, 2, 5, math.Inf(1))
+		}, ErrNonFinite)
+	})
+	t.Run("rounds each product, the same bits on every architecture", func(t *testing.T) {
+		assert.Equal(t, Star(Pt(0.0, 0.0), 4, 2, 6, 0.2).Points[6], Pt(-3.9202663113649665, -0.7946773231802451))
+	})
 	t.Run("allocates the points alone", func(t *testing.T) {
 		assert.Allocates(t, func() {
 			sinkFloatPoints = Star(Pt(1.0, 2.0), 4, 2, 5, 0).Points
@@ -2783,6 +2794,11 @@ func TestPolygon_Immutable(t *testing.T) {
 func ExamplePol() {
 	fmt.Println(Pol([]Point[int]{Pt(0, 0), Pt(2, 0), Pt(2, 2)}))
 	// Output: Pol((0,0);(2,0);(2,2))
+}
+
+func ExampleStar() {
+	fmt.Println(Star(Pt(5.0, 5.0), 4, 2, 5, -math.Pi/2))
+	// Output: Pol((5.00,1.00);(6.18,3.38);(8.80,3.76);(6.90,5.62);(7.35,8.24);(5.00,7.00);(2.65,8.24);(3.10,5.62);(1.20,3.76);(3.82,3.38))
 }
 
 // assertTriangles asserts that the triangles fill the simple polygon: each of three indices
