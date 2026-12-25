@@ -11,7 +11,10 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/geometry/compare/v1.27.0...main)
+## [Unreleased](https://github.com/gravitton/geometry/compare/v1.28.0...main)
+
+
+## [v1.22.0](https://github.com/gravitton/geometry/compare/v1.26.0...v1.27.0) (2026-12-25)
 
 ### Added
 - `Star` returns the polygon of a star, its tips on one circle and its notches on another
